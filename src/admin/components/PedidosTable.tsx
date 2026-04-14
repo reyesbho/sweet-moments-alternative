@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { TableHeader, TableRow, TableHead, TableBody, TableCell, Table } from "@/components/ui/table";
 import { formatCurrency } from "@/lib/format-currency";
 import { useNavigate } from "react-router";
@@ -7,6 +8,7 @@ import { Edit, Eye, MoreHorizontal } from "lucide-react";
 import type { Pedido } from "@/interfaces/pedidos-response";
 import { formatDateStringFromTimestamp } from "@/lib/format-date";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
 
 export const PedidosTable = ({pedidos}:{pedidos:Pedido[]}) => {
     
@@ -61,13 +63,17 @@ export const PedidosTable = ({pedidos}:{pedidos:Pedido[]}) => {
                             </TableCell>
                             <TableCell>
                                 <div className="flex flex-col gap-1">
-                                    <span className={`inline-flex w-fit items-center rounded-full px-2 py-0.5 text-xs font-medium
-                                        ${order.estatusPago === 'PAGADO'    ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : ''}
-                                        ${order.estatusPago === 'ABONADO'   ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'     : ''}
-                                        ${order.estatusPago === 'PENDIENTE' ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400' : ''}
-                                    `}>
+                                    <Badge
+                                        variant="outline"
+                                        className={cn(
+                                            'w-fit gap-1 font-medium',
+                                            order.estatusPago === 'PAGADO'    && 'payment-badge-pagado',
+                                            order.estatusPago === 'ABONADO'   && 'payment-badge-abonado',
+                                            order.estatusPago === 'PENDIENTE' && 'payment-badge-pendiente',
+                                        )}
+                                    >
                                         {order.estatusPago}
-                                    </span>
+                                    </Badge>
                                     <span className="text-xs text-muted-foreground">
                                         {order.tipoPago ?? 'EFECTIVO'}
                                     </span>

@@ -43,7 +43,7 @@ export function CustomSidebar() {
             </SidebarHeader>
             <SidebarContent>
                 <SidebarGroup className="py-5">
-                    <SidebarGroupLabel className="text-1xl font-bold  py-5">PEDIDOS</SidebarGroupLabel>
+                    <SidebarGroupLabel className="text-xs font-semibold tracking-wider uppercase  py-5">PEDIDOS</SidebarGroupLabel>
                     <SidebarGroupContent>
                         {
                             menusPedidos.map(menu => (
@@ -63,7 +63,7 @@ export function CustomSidebar() {
                     </SidebarGroupContent>
                 </SidebarGroup>
                 <SidebarGroup className="py-5">
-                    <SidebarGroupLabel className="text-1xl font-bold py-5">CATALOGOS</SidebarGroupLabel>
+                    <SidebarGroupLabel className="text-xs font-semibold tracking-wider uppercase py-5">CATALOGOS</SidebarGroupLabel>
                     <SidebarGroupContent>
                         {
                             menusCatalogos.map(menu => (

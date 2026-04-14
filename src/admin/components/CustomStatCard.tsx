@@ -23,7 +23,7 @@ export const CustomStatsCard = ({ title, value, icon, trend, className, iconClas
           {trend && (
             <p className={cn(
               'text-xs mt-2 font-medium',
-              trend.isPositive ? 'text-status-delivered' : 'text-status-cancelled'
+              trend.isPositive ? 'text-done' : 'text-cancelled'
             )}>
               {trend.isPositive ? '+' : ''}{trend.value}% vs mes anterior
             </p>

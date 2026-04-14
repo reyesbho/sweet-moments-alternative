@@ -1,5 +1,6 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
 import { Edit, MoreHorizontal, Trash2, Package } from 'lucide-react';
 import {
     DropdownMenu,
@@ -79,11 +80,11 @@ export const ProductoCard = ({ producto }: productoCardProps) => {
                         </DropdownMenuContent>
                     </DropdownMenu>
                 </div>
-                <hr></hr>
-                <div className="flex flex-row flex-wrap gap-2 my-2">
+                <Separator className="my-3" />
+                <div className="flex flex-row flex-wrap gap-2">
                     {producto.sizes.map(size => (
                         <div key={size.size} className="flex flex-col gap-1 items-center">
-                            <Badge className="bg-amber-300 text-black ">
+                            <Badge className="bg-[hsl(var(--status-backlog-bg))] text-[hsl(45,60%,30%)] border border-[hsl(45,60%,65%/0.4)]">
                                 <p>{size.size}</p>
                                 <p>{formatCurrency(size.price ?? 0)}</p>
                             </Badge>

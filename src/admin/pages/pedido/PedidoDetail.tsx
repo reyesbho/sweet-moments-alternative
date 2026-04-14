@@ -171,13 +171,13 @@ export const PedidoDetail = () => {
                                         ))}
                                         <div className="flex justify-between items-center pt-2 border-t text-sm">
                                             <span className="text-muted-foreground">Total abonado</span>
-                                            <span className="font-semibold text-green-600">
+                                            <span className="font-semibold text-done">
                                                 {formatCurrency(pedido.abonos.reduce((acc, a) => acc + a.monto, 0))}
                                             </span>
                                         </div>
                                         <div className="flex justify-between items-center text-sm">
                                             <span className="text-muted-foreground">Restante</span>
-                                            <span className="font-semibold text-orange-500">
+                                            <span className="font-semibold text-pending">
                                                 {formatCurrency(pedido.total - pedido.abonos.reduce((acc, a) => acc + a.monto, 0))}
                                             </span>
                                         </div>

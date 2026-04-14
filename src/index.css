@@ -162,6 +162,17 @@
 }
 
 @layer components {
+  /* ── Card elevation ───────────────────────────────────────────── */
+  .card-elevated {
+    @apply bg-card text-card-foreground rounded-2xl;
+  }
+
+  /* ── Brand primary gradient (warm amber/gold) ─────────────────── */
+  .gradient-primary {
+    background: linear-gradient(135deg, #8f6304 0%, #b07e0a 100%);
+  }
+
+  /* ── Order status badges ──────────────────────────────────────── */
   .status-badge-delete {
     @apply bg-[hsl(var(--status-delete-bg))] text-[hsl(var(--status-delete))] border-[hsl(var(--status-delete)/0.3)];
   }
@@ -182,6 +193,20 @@
     @apply bg-[hsl(var(--status-cancelled-bg))] text-[hsl(var(--status-cancelled))] border-[hsl(var(--status-cancelled)/0.3)];
   }
 
+  /* ── Payment status badges ────────────────────────────────────── */
+  .payment-badge-pagado {
+    @apply bg-[hsl(var(--status-delivered-bg))] text-[hsl(var(--status-delivered))] border-[hsl(var(--status-delivered)/0.3)];
+  }
+
+  .payment-badge-abonado {
+    @apply bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-700/30;
+  }
+
+  .payment-badge-pendiente {
+    @apply bg-[hsl(var(--status-pending-bg))] text-[hsl(var(--status-pending))] border-[hsl(var(--status-pending)/0.3)];
+  }
+
+  /* ── Background helpers ───────────────────────────────────────── */
   .bg-status-delete {
     @apply bg-[hsl(var(--status-delete-bg))]
   }
@@ -198,6 +223,7 @@
     @apply bg-[hsl(var(--status-cancelled-bg))]
   }
 
+  /* ── Text color helpers ───────────────────────────────────────── */
   .text-backlog{
     @apply text-[hsl(var(--status-backlog))]
   }
