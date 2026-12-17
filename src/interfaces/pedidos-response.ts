@@ -43,12 +43,11 @@ export interface ProductoPedido {
 }
 
 
-export type EstatusPedido = 'BACKLOG' | 'DONE' | 'TODO' | 'CANCELED' | 'DELETE';
+export type EstatusPedido = 'DONE' | 'TODO' | 'CANCELED' | 'DELETE';
 export type EstatusPago = 'PENDIENTE' | 'PAGADO' | 'ABONADO';
 export type TipoPago = 'EFECTIVO' | 'TRANSFERENCIA';
 
 export const ESTATUS_PEDIDO = [
-  'BACKLOG',
   'DONE',
   'TODO',
   'CANCELED',

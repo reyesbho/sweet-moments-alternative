@@ -9,11 +9,6 @@ interface StatusBadgeProps {
 }
 
 const statusConfig: Record<EstatusPedido, { label: string; icon: typeof Clock; className: string }> = {
-    'BACKLOG': {
-        label: 'Por hacer',
-        icon: Clock,
-        className: 'status-badge-backlog border',
-    },
     'DELETE': {
         label: 'Eliminado',
         icon: Clock,
@@ -37,7 +32,8 @@ const statusConfig: Record<EstatusPedido, { label: string; icon: typeof Clock; c
 };
 
 export const CustomStatusBadge = ({ status, className = '' }: StatusBadgeProps) => {
-    const config = statusConfig[status];
+    // Estatus que el web no conoce (p. ej. uno retirado como BACKLOG): badge neutro en lugar de tronar
+    const config = statusConfig[status] ?? { label: String(status), icon: Clock, className: 'border' };
     const Icon = config.icon;
 
     return (
