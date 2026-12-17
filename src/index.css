@@ -177,10 +177,6 @@
     @apply bg-[hsl(var(--status-delete-bg))] text-[hsl(var(--status-delete))] border-[hsl(var(--status-delete)/0.3)];
   }
 
-  .status-badge-backlog {
-    @apply bg-[hsl(var(--status-backlog-bg))] text-[hsl(var(--status-backlog))] border-[hsl(var(--status-backlog)/0.3)];
-  }
-
   .status-badge-todo {
     @apply bg-[hsl(var(--status-pending-bg))] text-[hsl(var(--status-pending))] border-[hsl(var(--status-pending)/0.3)];
   }
@@ -224,9 +220,6 @@
   }
 
   /* ── Text color helpers ───────────────────────────────────────── */
-  .text-backlog{
-    @apply text-[hsl(var(--status-backlog))]
-  }
   .text-delete{
     @apply text-[hsl(var(--status-delete))]
   }
