@@ -1,11 +1,12 @@
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { CustomProductCard } from "./CustomProductCard";
 import { useProductos } from "../hook/useProductos";
 import type { Producto } from "@/interfaces/producto";
 import { useCategories } from "../hook/useCategories";
+import { cn } from "@/lib/utils";
+import { categoriaLabel } from "@/lib/categoria";
 
 interface Props {
     handleSelecProduct: (produc: Producto) => void
@@ -15,56 +16,52 @@ export const CustomProductSelector = ({ handleSelecProduct }: Props) => {
     const [selectedCategory, setSelectedCategory] = useState<string | undefined>();
     const [searchTerm, setSearchTerm] = useState<string | undefined>();
     const { data: categories } = useCategories();
-    const refInputSearch = useRef<HTMLInputElement>(null);
-    const { data: productos } = useProductos({ category: selectedCategory, name: searchTerm });
+    const { data: productos, isLoading } = useProductos({ category: selectedCategory, name: searchTerm });
 
+    const chip = (activo: boolean) => cn(
+        'rounded-full border px-3 py-1 text-sm transition-colors',
+        activo ? 'border-cacao bg-cacao text-white' : 'border-border bg-card text-muted-foreground hover:border-caramelo/50 hover:text-foreground'
+    );
 
     return (
-        <div className="space-y-4">
-            {/* Search */}
+        <div className="space-y-3">
             <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                    placeholder="Buscar productos..."
-                    ref={refInputSearch}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10"
+                    type="search"
+                    aria-label="Buscar productos"
+                    placeholder="Buscar producto"
+                    onChange={(e) => setSearchTerm(e.target.value || undefined)}
+                    className="pl-9"
                 />
             </div>
 
-            {/* Category Pills */}
-            <div className="flex flex-wrap gap-2">
-                <Button
-                    type="button"
-                    variant={!selectedCategory ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => setSelectedCategory(undefined)}
-                    className="capitalize"
-                >
-                    Todos
-                </Button>
-                {categories && categories.map((category) => (
-                    <Button
+            <div role="group" aria-label="Filtrar por categoría" className="flex flex-wrap gap-1.5">
+                <button type="button" aria-pressed={!selectedCategory} className={chip(!selectedCategory)} onClick={() => setSelectedCategory(undefined)}>
+                    Todas
+                </button>
+                {categories?.map((category) => (
+                    <button
                         key={category.descripcion}
                         type="button"
-                        variant={selectedCategory === category.descripcion ? "default" : "outline"}
-                        size="sm"
+                        aria-pressed={selectedCategory === category.descripcion}
+                        className={chip(selectedCategory === category.descripcion)}
                         onClick={() => setSelectedCategory(category.descripcion)}
-                        className="capitalize"
                     >
-                        {category.descripcion}
-                    </Button>
+                        {categoriaLabel(category.descripcion)}
+                    </button>
                 ))}
             </div>
 
-            {/* Products Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 max-h-[420px] overflow-y-auto pr-1">
-                {productos?.map((product) => {
-                    return (
-                        <CustomProductCard onSelect={handleSelecProduct} key={product.id} producto={product}></CustomProductCard>
-                    );
-                })}
-            </div>
+            {!isLoading && productos?.length === 0 ? (
+                <p className="py-6 text-center text-sm text-muted-foreground">Ningún producto coincide con la búsqueda.</p>
+            ) : (
+                <div className="grid max-h-[26rem] grid-cols-2 gap-3 overflow-y-auto pr-1 sm:grid-cols-3">
+                    {productos?.map((product) => (
+                        <CustomProductCard onSelect={handleSelecProduct} key={product.id} producto={product} />
+                    ))}
+                </div>
+            )}
         </div>
     )
 }

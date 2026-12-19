@@ -21,14 +21,19 @@ export const SweetMomentsApp = () => {
     })
 
     if(isLoading){
-      return <h1>Loading...</h1>
+      return (
+        <div className="flex min-h-svh items-center justify-center" role="status">
+          <span className="font-cursive text-2xl text-cacao/70">Dulces Momentos</span>
+          <span className="sr-only">Cargando</span>
+        </div>
+      )
     }
 
     return children;
   }
   return (
     <QueryClientProvider client={queryClient}>
-      <Toaster></Toaster>
+      <Toaster position="top-right" />
       <CheckAuthProvider>
         <RouterProvider router={appRouter}></RouterProvider>
       </CheckAuthProvider>

@@ -1,29 +1,33 @@
 import { Button } from "@/components/ui/button"
+import { Plus } from "lucide-react"
+import type { ReactNode } from "react"
 import { useNavigate } from "react-router"
 
 interface Props {
     title: string,
-    subtitle: string,
-    showButtonNew?: boolean
+    subtitle?: string,
+    showButtonNew?: boolean,
+    // Acción propia de la página; reemplaza al botón de nuevo pedido
+    action?: ReactNode
 }
-const CustomJumbotron = ({ title, subtitle, showButtonNew = false }: Props) => {
+
+// Encabezado de página: título, una línea de contexto y la acción principal
+const CustomJumbotron = ({ title, subtitle, showButtonNew = false, action }: Props) => {
     const navigate = useNavigate();
 
     return (
-        <div className="flex my-5 flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-                <h1 className="text-3xl font-display font-bold text-foreground">{title}</h1>
-                <p className="text-muted-foreground mt-1">{subtitle}</p>
+        <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="min-w-0">
+                <h1 className="text-[1.75rem] leading-tight font-semibold">{title}</h1>
+                {subtitle && <p className="mt-1 text-muted-foreground">{subtitle}</p>}
             </div>
-            {showButtonNew &&
-                <Button
-                    onClick={() => navigate('/pedidos/new')}
-                    className="gradient-primary text-primary-foreground hover:opacity-90 shadow-md"
-                >
-                    + Nuevo Pedido
+            {action ?? (showButtonNew &&
+                <Button onClick={() => navigate('/pedidos/new')} size="lg">
+                    <Plus />
+                    Nuevo pedido
                 </Button>
-            }
-        </div>
+            )}
+        </header>
     )
 }
 

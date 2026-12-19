@@ -1,78 +1,63 @@
 import { Calendar } from '@/components/ui/calendar';
-
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import CustomJumbotron from '@/admin/components/CustomJumbotron';
 import { CustomPedidoCard } from '@/admin/components/CustomPedidoCard';
 import { useCalendar } from '@/admin/hook/useCalendar';
+import { formatCurrency } from '@/lib/format-currency';
 
 export default function OrderCalendar() {
-  const {handleChangeMonth,  selectedDate, setSelectedDate, fechasPedidos, ordersOnSelectedDate} = useCalendar();
-
+  const { handleChangeMonth, selectedDate, setSelectedDate, fechasPedidos, ordersOnSelectedDate } = useCalendar();
+  const totalDia = ordersOnSelectedDate.reduce((acc, p) => acc + p.total, 0);
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      {/* Header */}
-      <CustomJumbotron title='Calendario' subtitle='Pedidos programados'></CustomJumbotron>
+    <>
+      <CustomJumbotron title="Calendario" subtitle="Elige un día para ver sus entregas." showButtonNew />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 ">
-        {/* Calendar */}
-        <div className="lg:col-span-1 shadow-md">
-          <div className="card-elevated p-4">
-            <Calendar
-              mode="single"
-              onNextClick={handleChangeMonth}
-              onPrevClick={handleChangeMonth}
-              selected={selectedDate}
-              onSelect={setSelectedDate}
-              locale={es}
-              className="pointer-events-auto"
-              modifiers={{
-                hasOrders: fechasPedidos,
-              }}
-              modifiersStyles={{
-                hasOrders: {
-                  fontWeight: 'bold',
-                  backgroundColor: 'hsl(var(--status-backlog-bg))',
-                  color: 'hsl(var(--primary))',
-                },
-              }}
-            />
-            <div className="mt-4 pt-4 border-t border-border">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <div className="w-3 h-3 rounded-full bg-status-backlog" />
-                <span>Días con entregas</span>
-              </div>
-            </div>
-          </div>
-        </div>
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[auto_minmax(0,1fr)]">
+        <section className="surface p-3">
+          <Calendar
+            mode="single"
+            onNextClick={handleChangeMonth}
+            onPrevClick={handleChangeMonth}
+            selected={selectedDate}
+            onSelect={setSelectedDate}
+            locale={es}
+            className="bg-transparent shadow-none [--cell-size:--spacing(10)]"
+            modifiers={{ hasOrders: fechasPedidos ?? [] }}
+            modifiersClassNames={{ hasOrders: 'dia-con-entregas' }}
+          />
+          <p className="flex items-center gap-2 border-t border-border px-2 pt-3 text-sm text-muted-foreground">
+            <span aria-hidden className="size-1.5 rounded-full bg-caramelo" />
+            Días con entregas
+          </p>
+        </section>
 
-        {/* Orders for Selected Date */}
-        <div className="lg:col-span-2 shadow-md">
-          <div className="card-elevated p-6">
-            <h2 className="font-display font-semibold text-lg text-foreground mb-4">
-              {selectedDate
-                ? format(selectedDate, "EEEE d 'de' MMMM", { locale: es })
-                : 'Selecciona una fecha'
-              }
+        <section className="surface" aria-live="polite">
+          <div className="flex items-baseline justify-between gap-4 border-b border-border px-5 py-4">
+            <h2 className="text-lg font-semibold first-letter:uppercase">
+              {selectedDate ? format(selectedDate, "EEEE d 'de' MMMM", { locale: es }) : 'Elige un día'}
             </h2>
-
-            {ordersOnSelectedDate.length > 0 ? (
-              <div className="space-y-4">
-                {ordersOnSelectedDate.map((order) => (
-                  <CustomPedidoCard key={order.id} pedido={order}></CustomPedidoCard>
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-12">
-                <p className="text-muted-foreground">
-                  No hay entregas programadas para este día
-                </p>
-              </div>
+            {ordersOnSelectedDate.length > 0 && (
+              <p className="text-sm text-muted-foreground">
+                {ordersOnSelectedDate.length} {ordersOnSelectedDate.length === 1 ? 'entrega' : 'entregas'}, <span className="figure">{formatCurrency(totalDia)}</span>
+              </p>
             )}
           </div>
-        </div>
+
+          {ordersOnSelectedDate.length > 0 ? (
+            <ul className="divide-y divide-border">
+              {ordersOnSelectedDate.map((order) => (
+                <li key={order.id}><CustomPedidoCard pedido={order} /></li>
+              ))}
+            </ul>
+          ) : (
+            <p className="px-5 py-12 text-center text-sm text-muted-foreground">
+              No hay entregas este día.
+            </p>
+          )}
+        </section>
       </div>
-    </div>
+    </>
   );
 }

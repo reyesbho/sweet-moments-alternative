@@ -61,14 +61,15 @@ export const NewSizeModal = ({ open = true, onOpenChange, onSizeAdded, existingS
     return (
         <Dialog open={open} onOpenChange={handleClose}>
             <DialogContent>
-                <DialogHeader className="flex items-center ">
+                <DialogHeader>
                     <DialogTitle>{isEditing ? 'Editar precio' : 'Agregar tamaño y precio'}</DialogTitle>
                     <DialogDescription>
-                        {isEditing ? `Actualiza el precio para el tamaño "${editingSize?.size}"` : 'Agregar tamaño disponible y precio'}
+                        {isEditing ? `Cambia el precio del tamaño ${editingSize?.size}.` : 'Elige un tamaño y escribe su precio.'}
                     </DialogDescription>
                 </DialogHeader>
                 <form className="space-y-4" onSubmit={(handleSubmit(handleSubmitLocal))}>
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
+                        <Label htmlFor="size-select">Tamaño</Label>
                         <Controller
                             name="size"
                             control={control}
@@ -79,7 +80,7 @@ export const NewSizeModal = ({ open = true, onOpenChange, onSizeAdded, existingS
                                     onValueChange={field.onChange}
                                     disabled={isEditing}
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger id="size-select" className="w-full">
                                         <SelectValue placeholder='Seleccionar un tamaño'></SelectValue>
                                     </SelectTrigger>
                                     <SelectContent>
@@ -97,22 +98,23 @@ export const NewSizeModal = ({ open = true, onOpenChange, onSizeAdded, existingS
                         {errors.size && <p className="text-sm text-destructive">{errors.size.message}</p>}
                     </div>
 
-                    <div className="space-y-2">
-                        <Label htmlFor="price">Precio</Label>
+                    <div className="space-y-1.5">
+                        <Label htmlFor="size-price">Precio (MXN)</Label>
                         <Input
                             id="size-price"
-                            placeholder="Precio"
+                            placeholder="0.00"
+                            step="0.01"
                             type="number"
                             {...register('price', { required: true, min: 1, valueAsNumber: true })}
                         />
-                        {errors.price && <p className="text-sm text-destructive">El precio debe ser mayor a 0</p>}
+                        {errors.price && <p className="text-sm text-destructive">Escribe un precio mayor a 0.</p>}
                     </div>
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={handleClose}>
                             Cancelar
                         </Button>
                         <Button type="submit">
-                            {isEditing ? 'Guardar' : 'Agregar'}
+                            {isEditing ? 'Guardar precio' : 'Agregar tamaño'}
                         </Button>
                     </DialogFooter>
                 </form>
