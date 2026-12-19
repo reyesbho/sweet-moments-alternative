@@ -5,17 +5,23 @@ import { usePedidos } from "@/admin/hook/usePedidos"
 import { CustomPagination } from "@/components/custom/CustomPagination"
 
 const PedidosPage = () => {
-  const {pedidos, hasNextPage, fetchNextPage, totalLoaded, totalItems} = usePedidos();
+  const { pedidos, hasNextPage, fetchNextPage, isFetchingNextPage, isLoading, totalLoaded, totalItems } = usePedidos();
   return (
     <>
-        <CustomJumbotron
-          title="Pedidos"
-          subtitle="Todos los pedidos"
-          showButtonNew={true}
-        ></CustomJumbotron>
-        <CustomFilters></CustomFilters>
-        <PedidosTable  pedidos={pedidos} />
-        <CustomPagination hasNextPage={hasNextPage} fetchNextPage={fetchNextPage} totalItems={totalItems} totalLoaded={totalLoaded} ></CustomPagination>
+      <CustomJumbotron
+        title="Pedidos"
+        subtitle="Busca por cliente o filtra por estado."
+        showButtonNew
+      />
+      <CustomFilters />
+      <PedidosTable pedidos={pedidos} isLoading={isLoading} />
+      <CustomPagination
+        hasNextPage={hasNextPage}
+        fetchNextPage={fetchNextPage}
+        isFetchingNextPage={isFetchingNextPage}
+        totalItems={totalItems}
+        totalLoaded={totalLoaded}
+      />
     </>
   )
 }

@@ -1,9 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-
+/* La app no tiene modo oscuro; la variante se conserva para los componentes de shadcn */
 @custom-variant dark (&:is(.dark *));
-
 
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
@@ -11,8 +10,6 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
-  --radius-4xl: calc(var(--radius) + 16px);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -31,11 +28,6 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -44,102 +36,65 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Paleta de marca, la misma de la app móvil */
+  --color-cacao: #3B2416;
+  --color-caramelo: #A0660F;
+  --color-caramelo-claro: #C98A2E;
+  --color-cereza: #B3262E;
+  --color-pistache: #2F7A4B;
+  --color-azucar: #F4F2EF;
+
+  /* Semánticos de estatus */
+  --color-ok: #2F7A4B;
+  --color-ok-bg: #EEF6F0;
+  --color-ok-border: #BFDCC8;
+  --color-warn: #8A5A0E;
+  --color-warn-bg: #FBF3E6;
+  --color-warn-border: #EBCF9F;
+  --color-danger: #B3262E;
+  --color-danger-bg: #FBEDEE;
+  --color-danger-border: #EFC2C5;
+  --color-neutral: #6E6259;
+  --color-neutral-bg: #F1EEEA;
+  --color-neutral-border: #DDD6CE;
+
+  --font-sans: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-cursive: "Pacifico", cursive;
 }
 
 :root {
-  
-  /* Custom colors for order status */
-  --status-delete: 45, 2%, 47%;
-  --status-delete-bg: 60, 4%, 85%;
-  --status-backlog: 59, 83%, 65%;
-  --status-backlog-bg: 59, 58%, 82%;
-  --status-pending: 32 95% 55%;
-  --status-pending-bg: 32 95% 95%;
-  --status-delivered: 130, 68%, 46%;
-  --status-delivered-bg: 158, 66%, 87%;
-  --status-cancelled: 0 65% 55%;
-  --status-cancelled-bg: 0 65% 95%;
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
+  --radius: 0.75rem;
 
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: #8f6304;
-  --sidebar-foreground: oklch(98.452% 0.00746 16.459);
-  --sidebar-primary: oklch(100% 0.00011 271.152);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: #7e5a0d;
-  --sidebar-accent-foreground: oklch(100% 0.00011 271.152);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(50.126% 0.15422 24.603);
-}
+  --background: #F4F2EF;
+  --foreground: #3B2416;
+  --card: #FFFFFF;
+  --card-foreground: #3B2416;
+  --popover: #FFFFFF;
+  --popover-foreground: #3B2416;
+  /* El botón principal es cacao, no negro: es el café del logo */
+  --primary: #3B2416;
+  --primary-foreground: #FFFFFF;
+  --secondary: #F1EEEA;
+  --secondary-foreground: #3B2416;
+  --muted: #F1EEEA;
+  --muted-foreground: #6E5A4C;
+  --accent: #F6EEE2;
+  --accent-foreground: #3B2416;
+  --destructive: #B3262E;
+  --border: #E4DFD8;
+  --input: #DDD6CE;
+  --ring: #A0660F;
 
-.dark {
-  /* Custom colors for order status */
-  --status-delete: 45, 2%, 47%;
-  --status-delete-bg: 60, 4%, 85%;
-  --status-backlog: 59, 83%, 65%;
-  --status-backlog-bg: 59, 58%, 82%;
-  --status-pending: 32 95% 55%;
-  --status-pending-bg: 32 95% 95%;
-  --status-delivered: 130, 68%, 46%;
-  --status-delivered-bg: 158, 66%, 87%;
-  --status-cancelled: 0 65% 55%;
-  --status-cancelled-bg: 0 65% 95%;
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar: #3B2416;
+  --sidebar-foreground: #EFE6DC;
+  --sidebar-primary: #C98A2E;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #4E3324;
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: #57392A;
+  --sidebar-ring: #C98A2E;
 }
 
 @layer base {
@@ -147,90 +102,63 @@
     @apply border-border outline-ring/50;
   }
 
+  html {
+    font-optical-sizing: auto;
+  }
+
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
   }
 
-  h1, h2, h3, h4, h5, h6 {
-    font-family: 'Playfair Display', serif;
+  h1, h2, h3 {
+    @apply font-display text-foreground;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
   }
-}
 
-@theme inline {
-  --font-cursive: "Pacifico", cursive;
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-caramelo;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }
 
 @layer components {
-  /* ── Card elevation ───────────────────────────────────────────── */
-  .card-elevated {
-    @apply bg-card text-card-foreground rounded-2xl;
+  /* Superficie base: blanco con borde fino, sin sombra */
+  .surface {
+    @apply bg-card text-card-foreground rounded-xl border border-border;
   }
 
-  /* ── Brand primary gradient (warm amber/gold) ─────────────────── */
-  .gradient-primary {
-    background: linear-gradient(135deg, #8f6304 0%, #b07e0a 100%);
+  /* Cifras de dinero y cantidades: alineadas en columnas */
+  .figure {
+    @apply font-display tabular-nums;
+    font-variant-numeric: tabular-nums;
   }
+}
 
-  /* ── Order status badges ──────────────────────────────────────── */
-  .status-badge-delete {
-    @apply bg-[hsl(var(--status-delete-bg))] text-[hsl(var(--status-delete))] border-[hsl(var(--status-delete)/0.3)];
-  }
-
-  .status-badge-todo {
-    @apply bg-[hsl(var(--status-pending-bg))] text-[hsl(var(--status-pending))] border-[hsl(var(--status-pending)/0.3)];
-  }
-
-  .status-badge-done {
-    @apply bg-[hsl(var(--status-delivered-bg))] text-[hsl(var(--status-delivered))] border-[hsl(var(--status-delivered)/0.3)];
-  }
-
-  .status-badge-cancelled {
-    @apply bg-[hsl(var(--status-cancelled-bg))] text-[hsl(var(--status-cancelled))] border-[hsl(var(--status-cancelled)/0.3)];
-  }
-
-  /* ── Payment status badges ────────────────────────────────────── */
-  .payment-badge-pagado {
-    @apply bg-[hsl(var(--status-delivered-bg))] text-[hsl(var(--status-delivered))] border-[hsl(var(--status-delivered)/0.3)];
-  }
-
-  .payment-badge-abonado {
-    @apply bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-700/30;
-  }
-
-  .payment-badge-pendiente {
-    @apply bg-[hsl(var(--status-pending-bg))] text-[hsl(var(--status-pending))] border-[hsl(var(--status-pending)/0.3)];
-  }
-
-  /* ── Background helpers ───────────────────────────────────────── */
-  .bg-status-delete {
-    @apply bg-[hsl(var(--status-delete-bg))]
-  }
-  .bg-status-backlog {
-    @apply bg-[hsl(var(--status-backlog-bg))]
-  }
-  .bg-status-pending {
-    @apply bg-[hsl(var(--status-pending-bg))]
-  }
-  .bg-status-done {
-    @apply bg-[hsl(var(--status-delivered-bg))]
-  }
-  .bg-status-cancelled {
-    @apply bg-[hsl(var(--status-cancelled-bg))]
-  }
-
-  /* ── Text color helpers ───────────────────────────────────────── */
-  .text-delete{
-    @apply text-[hsl(var(--status-delete))]
-  }
-  .text-pending{
-    @apply text-[hsl(var(--status-pending))]
-  }
-  .text-done{
-    @apply text-[hsl(var(--status-delivered))]
-  }
-  .text-cancelled{
-    @apply text-[hsl(var(--status-cancelled))]
-  }
-
+/* Punto caramelo bajo los días del calendario que tienen entregas */
+.dia-con-entregas button {
+  position: relative;
+  font-weight: 600;
+}
+.dia-con-entregas button::after {
+  content: "";
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--color-caramelo);
+  transform: translateX(-50%);
+}
+.dia-con-entregas button[data-selected-single="true"]::after {
+  background: #FFFFFF;
 }

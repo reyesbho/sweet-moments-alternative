@@ -10,7 +10,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { FolderPlus, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import type { Category } from '@/interfaces/producto';
 
 interface NewCategoryModalProps {
@@ -37,17 +37,17 @@ export function NewCategoryModal({
     const trimmedName = categoryRef.current?.value;
     
     if (!trimmedName) {
-      setError('El nombre de la categoría es requerido');
+      setError('Escribe el nombre de la categoría.');
       return;
     }
 
     if(!trimmedName.match(/^[a-z_]+$/)){
-      setError('Caracter invalid, solo se permite minusculas y guion bajo');
+      setError('Usa solo letras minúsculas y guion bajo.');
       return;
     }
     
     if (existingCategories.some(cat => cat.descripcion.toLowerCase() === trimmedName.toLowerCase())) {
-      setError('Esta categoría ya existe');
+      setError('Ya existe una categoría con ese nombre.');
       return;
     }
     
@@ -65,22 +65,15 @@ export function NewCategoryModal({
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-primary/10">
-              <FolderPlus className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <DialogTitle>Nueva Categoría</DialogTitle>
-              <DialogDescription>
-                Crea una nueva categoría para organizar tus productos
-              </DialogDescription>
-            </div>
-          </div>
+          <DialogTitle>Nueva categoría</DialogTitle>
+          <DialogDescription>
+            Usa minúsculas y guion bajo en lugar de espacios, por ejemplo rosca_reyes.
+          </DialogDescription>
         </DialogHeader>
         
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="category-name">Nombre de la categoría *</Label>
+            <Label htmlFor="category-name">Nombre</Label>
             <Input
               id="category-name"
               ref={categoryRef}
@@ -88,11 +81,11 @@ export function NewCategoryModal({
               autoFocus
             />
             {error && (
-              <p className="text-sm text-destructive">{error}</p>
+              <p className="text-sm text-danger">{error}</p>
             )}
           </div>
           
-          <DialogFooter className="gap-2 ">
+          <DialogFooter className="gap-2">
             <Button type="button" variant="outline" onClick={handleClose}>
               Cancelar
             </Button>

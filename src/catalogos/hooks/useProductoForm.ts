@@ -45,7 +45,7 @@ export const useProductoForm = ({producto, onSubmit}:Props) => {
   const handleSubmitedNewCatery = async (categoryLike: Partial<Category>) => {
     mutationCatetory.mutate(categoryLike, {
       onSuccess: () => {
-        toast.success('Categoria agregada correctamente', { position: 'top-right' });
+        toast.success('Categoría agregada');
         dispatch({type: 'CLOSE_CATEGORY_MODAL'});
       },
       onError: () => {

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import type { Abono, Pedido, ProductoPedido } from "@/interfaces/pedidos-response";
@@ -15,16 +16,13 @@ import type { Producto } from "@/interfaces/producto";
 import { formatCurrency } from "@/lib/format-currency";
 import { addHourToDate, formatDateFromTimestamp, getHourFromDate } from "@/lib/format-date";
 import { cn } from "@/lib/utils";
-import { Popover, PopoverTrigger, PopoverContent } from "@radix-ui/react-popover";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
-import { CalendarIcon, Loader2, ShoppingBag, Wallet } from "lucide-react";
-import { useReducer, useState } from "react";
-import { useForm } from "react-hook-form";
+import { CalendarIcon, Loader2, Plus, X } from "lucide-react";
+import { useReducer, useState, type ReactNode } from "react";
+import { Controller, useForm } from "react-hook-form";
 import { useNavigate } from "react-router";
-import { Controller } from "react-hook-form";
 import { Timestamp } from "firebase/firestore";
-
 
 interface Props {
     pedido: Pedido,
@@ -32,11 +30,18 @@ interface Props {
     onSubmit: (pedidoLike: Partial<Pedido>) => Promise<void>
 }
 
-
+const Seccion = ({ titulo, descripcion, children, className }: { titulo: string, descripcion?: string, children: ReactNode, className?: string }) => (
+    <section className={cn('surface p-5', className)}>
+        <h2 className="text-base font-semibold">{titulo}</h2>
+        {descripcion && <p className="text-sm text-muted-foreground">{descripcion}</p>}
+        <div className="mt-4">{children}</div>
+    </section>
+);
 
 export const PedidoForm = ({ pedido, isPending, onSubmit }: Props) => {
     const [state, dispatch] = useReducer(tasksProductosPedidosReducer, getTasksProductoPedidoInitialState(pedido));
     const [selectedDate, setSeletedDate] = useState(formatDateFromTimestamp(pedido.fechaEntrega));
+    const [isCalendarOpen, setIsCalendarOpen] = useState(false);
     const [selectedProduct, setSelectedProduct] = useState<Producto | null>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isAbonosModalOpen, setIsAbonosModalOpen] = useState(false);
@@ -44,23 +49,25 @@ export const PedidoForm = ({ pedido, isPending, onSubmit }: Props) => {
     const navigate = useNavigate();
 
     const { register, handleSubmit, formState: { errors }, control } = useForm<InputsFormPedido>({
-        defaultValues: { 
-            ...pedido, 
-            selectedHour: getHourFromDate(selectedDate), 
+        defaultValues: {
+            ...pedido,
+            selectedHour: getHourFromDate(selectedDate),
             estatus: pedido.estatus ?? 'TODO',
             estatusPago: pedido.estatusPago ?? 'PENDIENTE'
         }
     });
 
+    const totalAbonado = abonos.reduce((acc, a) => acc + a.monto, 0);
+
     const handleCalendar = (date: Date) => {
         setSeletedDate(date);
+        setIsCalendarOpen(false);
     }
 
     const handleSelectProduct = (product: Producto) => {
         setSelectedProduct(product);
         setIsModalOpen(true);
     };
-
 
     const handleConfirmProduct = (productoPedido: ProductoPedido) => {
         dispatch({ type: 'ADD_PRODUCTO', payload: productoPedido })
@@ -78,299 +85,232 @@ export const PedidoForm = ({ pedido, isPending, onSubmit }: Props) => {
         };
         onSubmit(newPedido);
     }
+
     return (
         <>
-            <form onSubmit={handleSubmit(handleSubmitLocal)} className="space-y-8">
-                <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-                    {/* Left Column - Customer & Order Info */}
-                    <div className="space-y-6">
-                        {/* Customer Info */}
-                        <div className="card-elevated p-6 shadow-md border">
-                            <h2 className="font-display font-semibold text-lg text-foreground mb-4">
-                                Información del Cliente
-                            </h2>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <Label htmlFor="customerName">Nombre del cliente *</Label>
-                                    <Input
-                                        id="customerName"
-                                        {...register('cliente', { required: true })}
-                                        className={cn({ 'border-red-500': errors.cliente })}
-                                        placeholder="Nombre completo"
-                                        required
-                                    />
-                                    {errors.cliente && <p className='text-red-500'>Nombre requerido</p>}
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="deliveryAddress">Dirección de entrega</Label>
-                                    <Input
-                                        id="deliveryAddress"
-                                        {...register('lugarEntrega')}
-                                        className={cn({ 'border-red-500': errors.lugarEntrega })}
-                                        placeholder="Calle, número, colonia"
-                                    />
-                                </div>
+            <form onSubmit={handleSubmit(handleSubmitLocal)} className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(20rem,1fr)]">
+                {/* Columna principal: quién, cuándo y qué */}
+                <div className="space-y-5">
+                    <Seccion titulo="Cliente y entrega">
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                            <div className="space-y-1.5 md:col-span-2">
+                                <Label htmlFor="customerName">Nombre del cliente</Label>
+                                <Input
+                                    id="customerName"
+                                    {...register('cliente', { required: true })}
+                                    aria-invalid={!!errors.cliente}
+                                    placeholder="Ej. Ana Martínez"
+                                    autoComplete="off"
+                                />
+                                {errors.cliente && <p className="text-sm text-danger">Escribe el nombre del cliente.</p>}
                             </div>
-                        </div>
-
-                        {/* Delivery */}
-                        <div className="card-elevated p-6 shadow-md border">
-                            <h2 className="font-display font-semibold text-lg text-foreground mb-4">
-                                Fecha y Hora de Entrega
-                            </h2>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <Label>Fecha de entrega *</Label>
-                                    <Popover>
-                                        <PopoverTrigger asChild>
-                                            <Button
-                                                variant="outline"
-                                                className={cn(
-                                                    'w-full justify-start text-left font-normal',
-                                                    !selectedDate && 'text-muted-foreground'
-                                                )}
-                                            >
-                                                <CalendarIcon className="mr-2 h-4 w-4" />
-                                                {selectedDate ? format(selectedDate, 'PPP', { locale: es }) : 'Seleccionar fecha'}
-                                            </Button>
-                                        </PopoverTrigger>
-                                        <PopoverContent className="w-auto p-0" align="start">
-                                            <Calendar
-                                                mode="single"
-                                                selected={selectedDate}
-                                                onSelect={handleCalendar}
-                                                required
-                                                className="pointer-events-auto"
-                                            />
-                                        </PopoverContent>
-                                    </Popover>
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="deliveryTime">Hora de entrega *</Label>
-                                    <Input
-                                        id="deliveryTime"
-                                        type="time"
-                                        {...register('selectedHour')}
-                                        required
-                                    />
-                                </div>
+                            <div className="space-y-1.5 md:col-span-2">
+                                <Label htmlFor="deliveryAddress">Lugar de entrega <span className="font-normal text-muted-foreground">(opcional)</span></Label>
+                                <Input
+                                    id="deliveryAddress"
+                                    {...register('lugarEntrega')}
+                                    placeholder="Calle, número y colonia, o «recoge en tienda»"
+                                />
                             </div>
-                        </div>
-
-                        {/* Notes & Status */}
-                        <div className="card-elevated p-6 shadow-md border">
-                            <h2 className="font-display font-semibold text-lg text-foreground mb-4">
-                                Notas y Estado
-                            </h2>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <Label htmlFor="notes">Notas del pedido</Label>
-                                    <Textarea
-                                        id="notes"
-                                        {...register('detalles')}
-                                        placeholder="Instrucciones especiales, detalles del evento..."
-                                        rows={4}
-                                    />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label>Estatus</Label>
-                                    <Controller
-                                        name="estatus"
-                                        control={control}
-                                        rules={{ required: true }}
-                                        render={({ field }) => (
-                                            <Select
-                                                value={field.value}
-                                                onValueChange={field.onChange}
-                                            >
-                                                <SelectTrigger>
-                                                    <SelectValue placeholder="Selecciona un estado" />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectItem value="TODO">Por Hacer</SelectItem>
-                                                    <SelectItem value="DONE">Entregado</SelectItem>
-                                                    <SelectItem value="CANCELED">Cancelado</SelectItem>
-                                                </SelectContent>
-                                            </Select>
-                                        )}
-                                    />
-
-                                </div>
-                                <div className="space-y-2">
-                                    <Label>Estatus pago</Label>
-                                    <Controller
-                                        name="estatusPago"
-                                        control={control}
-                                        rules={{ required: true }}
-                                        render={({ field }) => (
-                                            <Select
-                                                value={field.value}
-                                                onValueChange={field.onChange}
-                                            >
-                                                <SelectTrigger>
-                                                    <SelectValue placeholder="Selecciona un estado" />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectItem value="PENDIENTE">Pendiente</SelectItem>
-                                                    <SelectItem value="PAGADO">Pagado</SelectItem>
-                                                    <SelectItem value="ABONADO">Abonado</SelectItem>
-                                                </SelectContent>
-                                            </Select>
-                                        )}
-                                    />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label>Tipo de pago</Label>
-                                    <Controller
-                                        name="tipoPago"
-                                        control={control}
-                                        render={({ field }) => (
-                                            <Select
-                                                value={field.value ?? ''}
-                                                onValueChange={field.onChange}
-                                            >
-                                                <SelectTrigger>
-                                                    <SelectValue placeholder="Selecciona tipo" />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectItem value="EFECTIVO">Efectivo</SelectItem>
-                                                    <SelectItem value="TRANSFERENCIA">Transferencia</SelectItem>
-                                                </SelectContent>
-                                            </Select>
-                                        )}
-                                    />
-                                </div>
-                                <div className="space-y-2 md:col-span-2">
-                                    <div className="flex items-center justify-between">
-                                        <Label>Abonos</Label>
+                            <div className="space-y-1.5">
+                                <Label htmlFor="deliveryDate">Fecha de entrega</Label>
+                                <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
+                                    <PopoverTrigger asChild>
                                         <Button
+                                            id="deliveryDate"
                                             type="button"
                                             variant="outline"
-                                            size="sm"
-                                            className="flex items-center gap-1"
-                                            onClick={() => setIsAbonosModalOpen(true)}
+                                            className="w-full justify-start bg-card font-normal"
                                         >
-                                            <Wallet className="h-3.5 w-3.5" />
-                                            Registrar abono
+                                            <CalendarIcon className="text-muted-foreground" />
+                                            <span className="first-letter:uppercase">{format(selectedDate, "EEEE d 'de' MMMM", { locale: es })}</span>
                                         </Button>
-                                    </div>
-                                    <div className="grid grid-cols-3 gap-2 text-center text-sm">
-                                        <div className="bg-muted rounded-lg p-2">
-                                            <p className="text-muted-foreground text-xs">Total</p>
-                                            <p className="font-semibold">{formatCurrency(state.total)}</p>
-                                        </div>
-                                        <div className="bg-muted rounded-lg p-2">
-                                            <p className="text-muted-foreground text-xs">Abonado</p>
-                                            <p className="font-semibold text-green-600">{formatCurrency(abonos.reduce((acc, a) => acc + a.monto, 0))}</p>
-                                        </div>
-                                        <div className="bg-muted rounded-lg p-2">
-                                            <p className="text-muted-foreground text-xs">Restante</p>
-                                            <p className="font-semibold text-orange-500">{formatCurrency(state.total - abonos.reduce((acc, a) => acc + a.monto, 0))}</p>
-                                        </div>
-                                    </div>
-                                    {abonos.length > 0 ? (
-                                        <div className="space-y-2 rounded-lg border p-3">
-                                            {abonos.map((abono, index) => (
-                                                <div key={index} className="flex items-center justify-between text-sm">
-                                                    <span className="text-muted-foreground">
-                                                        {new Date(abono.fecha.seconds * 1000).toLocaleDateString('es-MX')}
-                                                    </span>
-                                                    <div className="flex items-center gap-2">
-                                                        <span className="font-medium">{formatCurrency(abono.monto)}</span>
-                                                        <button
-                                                            type="button"
-                                                            className="text-destructive hover:text-destructive/80 text-xs"
-                                                            onClick={() => setAbonos(prev => prev.filter((_, i) => i !== index))}
-                                                        >
-                                                            ✕
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                            ))}
-                                            <div className="flex justify-between pt-2 border-t text-sm font-semibold">
-                                                <span>Total abonado</span>
-                                                <span className="text-green-600">
-                                                    {formatCurrency(abonos.reduce((acc, a) => acc + a.monto, 0))}
-                                                </span>
-                                            </div>
-                                        </div>
-                                    ) : (
-                                        <p className="text-sm text-muted-foreground">Sin abonos registrados</p>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-auto p-0" align="start">
+                                        <Calendar
+                                            mode="single"
+                                            selected={selectedDate}
+                                            onSelect={handleCalendar}
+                                            defaultMonth={selectedDate}
+                                            locale={es}
+                                            required
+                                        />
+                                    </PopoverContent>
+                                </Popover>
+                            </div>
+                            <div className="space-y-1.5">
+                                <Label htmlFor="deliveryTime">Hora de entrega</Label>
+                                <Input
+                                    id="deliveryTime"
+                                    type="time"
+                                    {...register('selectedHour')}
+                                    required
+                                />
+                            </div>
+                        </div>
+                    </Seccion>
+
+                    <Seccion titulo="Agregar productos" descripcion="Elige un producto para escoger tamaño y cantidad.">
+                        <CustomProductSelector handleSelecProduct={handleSelectProduct} />
+                    </Seccion>
+
+                    <Seccion titulo="Notas del pedido">
+                        <Label htmlFor="notes" className="sr-only">Notas del pedido</Label>
+                        <Textarea
+                            id="notes"
+                            {...register('detalles')}
+                            placeholder="Mensaje del pastel, alergias, detalles del evento…"
+                            rows={3}
+                        />
+                    </Seccion>
+                </div>
+
+                {/* Columna lateral: el ticket del pedido */}
+                <aside className="space-y-5 lg:sticky lg:top-20">
+                    <section className="surface">
+                        <h2 className="border-b border-border px-5 py-4 text-base font-semibold">Resumen</h2>
+                        {state.productos.length > 0 ? (
+                            <ul className="divide-y divide-border">
+                                {state.productos.map((item) => (
+                                    <li key={item.id}>
+                                        <CustomProductoPedidoBagde
+                                            productoPedido={item}
+                                            onRemove={() => dispatch({ type: 'REMOVE_PRODUCTO', payload: item.id })}
+                                            onIncreaseQuantity={() => dispatch({ type: 'INCREASE_QUANTITY', payload: item.id })}
+                                            onDecreaseQuantity={() => dispatch({ type: 'DECREASE_QUEANTITY', payload: item.id })}
+                                            mode="edit"
+                                        />
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <p className="px-5 py-6 text-sm text-muted-foreground">
+                                Todavía no hay productos. Agrégalos desde el catálogo.
+                            </p>
+                        )}
+                        <div className="flex items-baseline justify-between border-t border-border bg-muted/40 px-5 py-4">
+                            <span className="font-semibold">Total</span>
+                            <span className="figure text-2xl font-semibold">{formatCurrency(state.total)}</span>
+                        </div>
+                    </section>
+
+                    <Seccion titulo="Estado y pago">
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                            <div className="space-y-1.5 sm:col-span-2 lg:col-span-1 xl:col-span-2">
+                                <Label htmlFor="estatus">Estado del pedido</Label>
+                                <Controller
+                                    name="estatus"
+                                    control={control}
+                                    rules={{ required: true }}
+                                    render={({ field }) => (
+                                        <Select value={field.value} onValueChange={field.onChange}>
+                                            <SelectTrigger id="estatus" className="w-full">
+                                                <SelectValue placeholder="Elige un estado" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="TODO">Por hacer</SelectItem>
+                                                <SelectItem value="DONE">Entregado</SelectItem>
+                                                <SelectItem value="CANCELED">Cancelado</SelectItem>
+                                            </SelectContent>
+                                        </Select>
                                     )}
-                                </div>
+                                />
+                            </div>
+                            <div className="space-y-1.5">
+                                <Label htmlFor="estatusPago">Pago</Label>
+                                <Controller
+                                    name="estatusPago"
+                                    control={control}
+                                    rules={{ required: true }}
+                                    render={({ field }) => (
+                                        <Select value={field.value} onValueChange={field.onChange}>
+                                            <SelectTrigger id="estatusPago" className="w-full">
+                                                <SelectValue placeholder="Elige un estado" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="PENDIENTE">Pendiente</SelectItem>
+                                                <SelectItem value="ABONADO">Abonado</SelectItem>
+                                                <SelectItem value="PAGADO">Pagado</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    )}
+                                />
+                            </div>
+                            <div className="space-y-1.5">
+                                <Label htmlFor="tipoPago">Forma de pago</Label>
+                                <Controller
+                                    name="tipoPago"
+                                    control={control}
+                                    render={({ field }) => (
+                                        <Select value={field.value ?? ''} onValueChange={field.onChange}>
+                                            <SelectTrigger id="tipoPago" className="w-full">
+                                                <SelectValue placeholder="Elige una" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="EFECTIVO">Efectivo</SelectItem>
+                                                <SelectItem value="TRANSFERENCIA">Transferencia</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    )}
+                                />
                             </div>
                         </div>
 
-                        {/* Order Summary - Selected Items */}
-                        <div className="card-elevated p-6 shadow-md border">
-                            <h2 className="font-display font-semibold text-lg text-foreground mb-4 flex items-center gap-2">
-                                <ShoppingBag className="h-5 w-5 text-primary" />
-                                Resumen del Pedido
-                            </h2>
-
-                            {state.productos.length > 0 ? (
-                                <div className="space-y-3">
-                                    {state.productos.map((item, index) => {
-                                        return (
-                                            <CustomProductoPedidoBagde
-                                                key={index} productoPedido={item}
-                                                onRemove={() => dispatch({ type: 'REMOVE_PRODUCTO', payload: item.id })}
-                                                onIncreaseQuantity={() => dispatch({ type: 'INCREASE_QUANTITY', payload: item.id })}
-                                                onDecreaseQuantity={() => dispatch({ type: 'DECREASE_QUEANTITY', payload: item.id })}
-                                                mode="edit"
-                                            ></CustomProductoPedidoBagde>
-                                        );
-                                    })}
-
-                                    {/* Total */}
-                                    <div className="flex justify-between items-center pt-3 border-t">
-                                        <span className="text-lg font-semibold">Total:</span>
-                                        <span className="text-2xl font-bold text-primary">
-                                            {formatCurrency(state.total)}
-                                        </span>
-                                    </div>
-                                </div>
-                            ) : (
-                                <div className="text-center py-8 border-2 border-dashed rounded-lg text-muted-foreground">
-                                    <ShoppingBag className="h-10 w-10 mx-auto mb-2 opacity-40" />
-                                    <p className="text-sm">No hay productos seleccionados</p>
-                                    <p className="text-xs mt-1">Selecciona productos del catálogo</p>
-                                </div>
+                        <div className="mt-5 border-t border-border pt-4">
+                            <div className="flex items-center justify-between">
+                                <h3 className="text-sm font-medium">Abonos</h3>
+                                <Button type="button" variant="outline" size="sm" onClick={() => setIsAbonosModalOpen(true)}>
+                                    <Plus />
+                                    Registrar abono
+                                </Button>
+                            </div>
+                            {abonos.length > 0 && (
+                                <ul className="mt-2 text-sm">
+                                    {abonos.map((abono, index) => (
+                                        <li key={index} className="flex items-center justify-between py-1">
+                                            <span className="text-muted-foreground">
+                                                {format(new Date(abono.fecha.seconds * 1000), "d 'de' MMMM", { locale: es })}
+                                            </span>
+                                            <span className="flex items-center gap-1">
+                                                <span className="figure">{formatCurrency(abono.monto)}</span>
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="icon-sm"
+                                                    className="size-7 text-muted-foreground hover:text-danger"
+                                                    aria-label={`Quitar abono de ${formatCurrency(abono.monto)}`}
+                                                    onClick={() => setAbonos(prev => prev.filter((_, i) => i !== index))}
+                                                >
+                                                    <X />
+                                                </Button>
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
                             )}
+                            <dl className="mt-2 space-y-1 text-sm">
+                                <div className="flex justify-between">
+                                    <dt className="text-muted-foreground">Abonado</dt>
+                                    <dd className="figure text-ok">{formatCurrency(totalAbonado)}</dd>
+                                </div>
+                                <div className="flex justify-between">
+                                    <dt className="text-muted-foreground">Por cobrar</dt>
+                                    <dd className="figure font-medium">{formatCurrency(Math.max(state.total - totalAbonado, 0))}</dd>
+                                </div>
+                            </dl>
                         </div>
-                    </div>
+                    </Seccion>
 
-                    {/* Right Column - Product Selection */}
-                    <div className="xl:sticky xl:top-4 h-fit shadow-md border">
-                        <div className="card-elevated p-6">
-                            <h2 className="font-display font-semibold text-lg text-foreground mb-2">
-                                Catálogo de Productos
-                            </h2>
-                            <p className="text-sm text-muted-foreground mb-4">
-                                Haz clic en un producto para agregarlo al pedido
-                            </p>
-                            <CustomProductSelector handleSelecProduct={handleSelectProduct}
-                            />
-                        </div>
+                    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                        <Button type="button" variant="outline" size="lg" className="bg-card" onClick={() => navigate(-1)}>
+                            Cancelar
+                        </Button>
+                        <Button type="submit" size="lg" disabled={isPending}>
+                            {isPending && <Loader2 className="animate-spin" />}
+                            {isPending ? 'Guardando…' : 'Guardar pedido'}
+                        </Button>
                     </div>
-                </div>
-
-                {/* Actions */}
-                <div className="flex justify-end gap-4 pt-4 border-t">
-                    <Button type="button" variant="outline" onClick={() => navigate('/pedidos')}>
-                        Cancelar
-                    </Button>
-                    <Button
-                        type="submit"
-                        className="gradient-primary text-primary-foreground"
-                        disabled={isPending}
-                    >
-                        {isPending
-                            ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Guardando...</>
-                            : 'Guardar Cambios'
-                        }
-                    </Button>
-                </div>
+                </aside>
             </form>
             {
                 selectedProduct &&

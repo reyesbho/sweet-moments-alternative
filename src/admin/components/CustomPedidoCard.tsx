@@ -1,59 +1,34 @@
 import type { Pedido } from "@/interfaces/pedidos-response"
-import { useNavigate } from "react-router";
-import { CustomStatusBadge } from "./CustomStatusBadge";
-import { Clock, MapPin } from "lucide-react";
-import { formatDateStringFromTimestamp } from "@/lib/format-date";
+import { Link } from "react-router";
+import { CustomStatusBadge, PagoBadge } from "./CustomStatusBadge";
+import { formatDateFromTimestamp, getHourFromDate } from "@/lib/format-date";
 import { formatCurrency } from "@/lib/format-currency";
 
-export interface Props{
-    pedido:Pedido
+export interface Props {
+    pedido: Pedido
 }
-export const CustomPedidoCard = ({pedido}:Props) => {
-    const navigate = useNavigate();
-    
-    if (!pedido) return <h1>Loading....</h1>;
+
+// Renglón de pedido para listas por día (calendario)
+export const CustomPedidoCard = ({ pedido }: Props) => {
+    const piezas = pedido.productos.reduce((sum, p) => sum + p.cantidad, 0);
 
     return (
-        <div
-            key={pedido.id}
-            onClick={() => navigate(`/pedidos/${pedido.id}`)}
-            className="p-4 bg-muted/50 rounded-xl hover:bg-muted cursor-pointer transition-colors shadow-lg"
+        <Link
+            to={`/pedidos/detail/${pedido.id}`}
+            className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-start gap-3 px-5 py-3 hover:bg-accent/60"
         >
-            <div className="flex items-start justify-between gap-4">
-                <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-2">
-                        <span className="font-mono text-sm text-primary font-medium">
-                            {pedido.id}
-                        </span>
-                        <CustomStatusBadge status={pedido.estatus} />
-                    </div>
-                    <h3 className="font-semibold text-foreground">
-                        {pedido.cliente}
-                    </h3>
-                    <div className="flex flex-wrap gap-4 mt-2 text-sm text-muted-foreground">
-                        <div className="flex items-center gap-1">
-                            <Clock className="w-4 h-4" />
-                            {formatDateStringFromTimestamp(pedido.fechaEntrega)}
-                        </div>
-                        {pedido.lugarEntrega && (
-                            <div className="flex items-center gap-1">
-                                <MapPin className="w-4 h-4" />
-                                {pedido.lugarEntrega}
-                            </div>
-                        )}
-                    </div>
-                    <div className="mt-3">
-                        <p className="text-sm text-muted-foreground">
-                            {pedido.productos.length} producto{pedido.productos.length !== 1 ? 's' : ''}
-                        </p>
-                    </div>
-                </div>
-                <div className="text-right">
-                    <p className="text-xl font-display font-bold text-primary">
-                        {formatCurrency(pedido.total)}
-                    </p>
-                </div>
-            </div>
-        </div>
+            <span className="figure pt-0.5 text-sm font-medium">{getHourFromDate(formatDateFromTimestamp(pedido.fechaEntrega))}</span>
+            <span className="min-w-0">
+                <span className="block truncate font-medium">{pedido.cliente}</span>
+                <span className="block truncate text-sm text-muted-foreground">
+                    {piezas} {piezas === 1 ? 'pieza' : 'piezas'}{pedido.lugarEntrega ? `, ${pedido.lugarEntrega}` : ''}
+                </span>
+                <span className="mt-2 flex flex-wrap gap-1.5">
+                    <CustomStatusBadge status={pedido.estatus} />
+                    <PagoBadge status={pedido.estatusPago} />
+                </span>
+            </span>
+            <span className="figure font-semibold">{formatCurrency(pedido.total)}</span>
+        </Link>
     )
 }

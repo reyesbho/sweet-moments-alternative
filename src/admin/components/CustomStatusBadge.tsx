@@ -1,52 +1,27 @@
-import { Badge } from '@/components/ui/badge';
-import { Clock, CheckCircle2, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { EstatusPedido } from '@/interfaces/pedidos-response';
+import type { EstatusPago, EstatusPedido } from '@/interfaces/pedidos-response';
+import { estatusPago, estatusPedido, tonoClases, type Tono } from '@/lib/estatus';
 
-interface StatusBadgeProps {
-    status: EstatusPedido;
-    className?: string;
-}
+const Pill = ({ label, tono, className }: { label: string; tono: Tono; className?: string }) => (
+    <span
+        className={cn(
+            'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
+            tonoClases[tono],
+            className
+        )}
+    >
+        <span aria-hidden className="size-1.5 rounded-full bg-current" />
+        {label}
+    </span>
+);
 
-const statusConfig: Record<EstatusPedido, { label: string; icon: typeof Clock; className: string }> = {
-    'DELETE': {
-        label: 'Eliminado',
-        icon: Clock,
-        className: 'status-badge-delete border',
-    },
-    'TODO': {
-        label: 'Por Hacer',
-        icon: Clock,
-        className: 'status-badge-todo border',
-    },
-    'DONE': {
-        label: 'Entregado',
-        icon: CheckCircle2,
-        className: 'status-badge-done border',
-    },
-    'CANCELED': {
-        label: 'Cancelado',
-        icon: XCircle,
-        className: 'status-badge-cancelled border',
-    },
+export const CustomStatusBadge = ({ status, className }: { status: EstatusPedido; className?: string }) => {
+    // Estatus que el web no conoce (p. ej. uno retirado como BACKLOG): badge neutro en lugar de tronar
+    const config = estatusPedido[status] ?? { label: String(status), tono: 'neutral' as Tono };
+    return <Pill label={config.label} tono={config.tono} className={className} />;
 };
 
-export const CustomStatusBadge = ({ status, className = '' }: StatusBadgeProps) => {
-    // Estatus que el web no conoce (p. ej. uno retirado como BACKLOG): badge neutro en lugar de tronar
-    const config = statusConfig[status] ?? { label: String(status), icon: Clock, className: 'border' };
-    const Icon = config.icon;
-
-    return (
-        <Badge
-            variant="outline"
-            className={cn(
-                'gap-1.5 font-medium px-2.5 py-1',
-                config.className,
-                className
-            )}
-        >
-            <Icon className="w-3.5 h-3.5" />
-            {config.label}
-        </Badge>
-    );
-}
+export const PagoBadge = ({ status, className }: { status: EstatusPago; className?: string }) => {
+    const config = estatusPago[status] ?? { label: String(status), tono: 'neutral' as Tono };
+    return <Pill label={config.label} tono={config.tono} className={className} />;
+};

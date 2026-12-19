@@ -3,14 +3,15 @@ import { NewCategoryModal } from "@/catalogos/components/NewCategoryModal"
 import { NewSizeModal } from "@/catalogos/components/NewSizeModal"
 import { useProductoForm } from "@/catalogos/hooks/useProductoForm"
 import { ErroItem } from "@/components/custom/ErrorItem"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import type { Producto } from "@/interfaces/producto"
-import { Loader2, Package, Upload } from "lucide-react"
+import { categoriaLabel } from "@/lib/categoria"
+import { cn } from "@/lib/utils"
+import { ImageUp, Loader2, Package, Plus } from "lucide-react"
 import { Controller } from "react-hook-form"
 import { useNavigate } from "react-router"
 
@@ -19,7 +20,6 @@ interface Props {
   isPending: boolean,
   onSubmit: (productoLike: Partial<Producto>) => Promise<void>
 }
-
 
 export const ProductoForm = ({ producto, isPending, onSubmit }: Props) => {
   const navigate = useNavigate();
@@ -39,144 +39,155 @@ export const ProductoForm = ({ producto, isPending, onSubmit }: Props) => {
     form: { handleSubmit, register, formState: { errors }, control }
   } = useProductoForm({ producto, onSubmit });
 
+  const preview = productoFormState.selectedImage
+    ? URL.createObjectURL(productoFormState.selectedImage)
+    : producto?.imagen;
+
   return (
     <>
-      <form onSubmit={handleSubmit(handleSubmitLocal)} className="space-y-6 md:grid md:grid-cols-2 md:gap-3.5">
-        {/* Image Upload */}
-        <div className="card-elevated p-6 shadow-md border-solid border-2 rounded-2xl">
-          <Label className="text-base font-display font-semibold mb-4 block">
-            Imagen del Producto
-          </Label>
-          <div className="flex flex-col items-center gap-6">
-            <div className="w-40 h-40 rounded-xl border-2 border-dashed border-border bg-muted/50 overflow-hidden flex items-center justify-center">
-              {productoFormState.selectedImage ?
-                (<img
-                  src={URL.createObjectURL(productoFormState.selectedImage)}
-                  alt="Preview"
-                  className="w-full h-full object-cover"
-                />)
-                :
-                (producto?.imagen ? (<img
-                  src={producto.imagen}
-                  alt="Preview"
-                  className="w-full h-full object-cover"
-                />) : <Package className="w-12 h-12 text-muted-foreground/40" />)
-              }
-
+      <form onSubmit={handleSubmit(handleSubmitLocal)} className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[18rem_minmax(0,1fr)]">
+        {/* Imagen y disponibilidad */}
+        <div className="space-y-5 lg:sticky lg:top-20">
+          <section className="surface p-4">
+            <h2 className="mb-3 text-base font-semibold">Foto</h2>
+            <div className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg border border-dashed border-input bg-muted/60">
+              {preview
+                ? <img src={preview} alt="Vista previa del producto" className="size-full object-cover" />
+                : <Package className="size-12 text-muted-foreground/40" />}
             </div>
-            <div className="flex-1">
-              <label htmlFor="image-upload" className="cursor-pointer">
-                <div className="inline-flex items-center justify-center px-4 py-2 border border-border rounded-lg hover:bg-muted transition-colors">
-                  <Upload className="w-4 h-4 mr-2" />
-                  Subir imagen
-                </div>
-                <input
-                  id="image-upload"
-                  type="file"
-                  accept="image/*"
-                  onChange={handleFileChange}
-                  className="hidden"
-                />
-              </label>
-              <p className="text-sm text-muted-foreground mt-2">
-                PNG, JPG o WEBP. Máximo 2MB.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Basic Info */}
-        <div className="card-elevated p-6 shadow-md border-solid border-2 rounded-2xl">
-          <h2 className="font-display font-semibold text-lg text-foreground mb-4">
-            Información del Producto
-          </h2>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="name">Nombre del producto *</Label>
-              <Input
-                id="name"
-                {...register('name', { required: { value: true, message: 'El nombre es requerido' }, max: { value: 200, message: 'Maximo 200 caracteres' } })}
-                placeholder="Ej: Pastel de Tres Leches"
-                required
+            <label
+              htmlFor="image-upload"
+              className="mt-3 flex cursor-pointer items-center justify-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-sm font-medium transition-colors hover:bg-accent focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-caramelo"
+            >
+              <ImageUp className="size-4" />
+              {preview ? 'Cambiar foto' : 'Subir foto'}
+              <input
+                id="image-upload"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={handleFileChange}
+                className="sr-only"
               />
-              <ErroItem error={errors.name}></ErroItem>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="description">Descripción</Label>
-              <Textarea
-                id="description"
-                {...register('descripcion', { max: 200 })}
-                placeholder="Describe tu producto..."
-                rows={3}
-              />
-              <ErroItem error={errors.descripcion}></ErroItem>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="sizes">Tamaños y precios</Label>
-              <Button type="button" onClick={() => dispatch({ type: "OPEN_SIZE_MODAL" })}>+ Agregar tamaño y precio</Button>
-              <div className="flex flex-row gap-3 flex-wrap">
-                {sizesWatch.length > 0 && sizesWatch.map(size => (
-                  <SizeBadge key={size.size} size={size} onSelected={handleEditSize} ></SizeBadge>
-                ))}
-              </div>
-            </div>
-            <div className="space-y-2">
-              <div className="flex justify-between">
-                <Label>Categoría *</Label>
-                <Button className="text-sm" type="button" onClick={() => dispatch({ type: 'OPEN_CATEGORY_MODAL' })}> + Nueva categoria</Button>
-              </div>
-              <ErroItem error={errors.category}></ErroItem>
-              <div className="flex flex-row flex-wrap gap-1">
-                {categories && categories.map(cat => {
-                  const isSelected = categoryWatch === cat.descripcion;
-                  return (
-                    <Badge key={cat.id} className="cursor-pointer py-2" variant={isSelected ? 'default' : 'outline'} onClick={() => handleSelectCategory(cat)} >{cat.descripcion}</Badge>
-                  )
-                })}
-              </div>
-            </div>
-          </div>
-        </div>
+            </label>
+            <p className="mt-2 text-center text-xs text-muted-foreground">PNG, JPG o WEBP de hasta 2 MB.</p>
+          </section>
 
-        {/* Availability */}
-        <div className="card-elevated p-6 shadow-md border-solid border-2 rounded-2xl">
-          <div className="flex items-center justify-between">
+          <section className="surface flex items-start justify-between gap-4 p-4">
             <div>
-              <Label htmlFor="available" className="text-base font-display font-semibold">
-                Activo
-              </Label>
-              <p className="text-sm text-muted-foreground mt-1">
-                Activa o desactiva la disponibilidad del producto
-              </p>
+              <Label htmlFor="available" className="text-base font-semibold">Disponible</Label>
+              <p className="mt-0.5 text-sm text-muted-foreground">Si lo apagas, no aparece al armar un pedido.</p>
             </div>
             <Controller
               name="estatus"
-              rules={{ required: true }}
               control={control}
               render={({ field }) => (
                 <Switch
                   id="available"
                   checked={field.value}
-                  onChange={field.onChange}
+                  onCheckedChange={field.onChange}
+                  className="mt-1"
                 />
               )}
-            >
-            </Controller>
-
-          </div>
+            />
+          </section>
         </div>
 
-        {/* Actions */}
-        <div className="flex justify-end items-end gap-4 ">
-          <Button type="button" variant="outline" onClick={() => navigate('/productos')}>
-            Cancelar
-          </Button>
-          <Button disabled={isPending} type="submit" className="gradient-primary text-primary-foreground">
-            {isPending
-              ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Guardando...</>
-              : 'Guardar Cambios'
-            }
-          </Button>
+        {/* Datos del producto */}
+        <div className="space-y-5">
+          <section className="surface space-y-4 p-5">
+            <h2 className="text-base font-semibold">Datos del producto</h2>
+            <div className="space-y-1.5">
+              <Label htmlFor="name">Nombre</Label>
+              <Input
+                id="name"
+                {...register('name', { required: { value: true, message: 'Escribe el nombre del producto.' }, maxLength: { value: 200, message: 'Usa 200 caracteres o menos.' } })}
+                aria-invalid={!!errors.name}
+                placeholder="Ej. Pastel de tres leches"
+              />
+              <ErroItem error={errors.name} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="description">Descripción <span className="font-normal text-muted-foreground">(opcional)</span></Label>
+              <Textarea
+                id="description"
+                {...register('descripcion', { maxLength: { value: 200, message: 'Usa 200 caracteres o menos.' } })}
+                placeholder="Sabor, relleno, para cuántas personas…"
+                rows={3}
+              />
+              <ErroItem error={errors.descripcion} />
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label id="categoria-label">Categoría</Label>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-sm"
+                  aria-label="Nueva categoría"
+                  title="Nueva categoría"
+                  onClick={() => dispatch({ type: 'OPEN_CATEGORY_MODAL' })}
+                >
+                  <Plus />
+                </Button>
+              </div>
+              <div role="radiogroup" aria-labelledby="categoria-label" className="flex flex-wrap gap-1.5">
+                {categories?.map(cat => {
+                  const isSelected = categoryWatch === cat.descripcion;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      onClick={() => handleSelectCategory(cat)}
+                      className={cn(
+                        'rounded-full border px-3 py-1 text-sm transition-colors',
+                        isSelected ? 'border-cacao bg-cacao text-white' : 'border-border bg-card text-muted-foreground hover:border-caramelo/50 hover:text-foreground'
+                      )}
+                    >
+                      {categoriaLabel(cat.descripcion)}
+                    </button>
+                  )
+                })}
+              </div>
+              <ErroItem error={errors.category} />
+            </div>
+          </section>
+
+          <section className="surface p-5">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-base font-semibold">Tamaños y precios</h2>
+                <p className="text-sm text-muted-foreground">Toca un tamaño para cambiar su precio.</p>
+              </div>
+              <Button type="button" variant="outline" size="sm" onClick={() => dispatch({ type: "OPEN_SIZE_MODAL" })}>
+                <Plus />
+                Agregar tamaño
+              </Button>
+            </div>
+            {sizesWatch.length > 0 ? (
+              <div className="mt-4 flex flex-wrap gap-2">
+                {sizesWatch.map(size => (
+                  <SizeBadge key={size.size} size={size} onSelected={handleEditSize} />
+                ))}
+              </div>
+            ) : (
+              <p className="mt-4 rounded-lg border border-dashed border-input px-4 py-5 text-center text-sm text-muted-foreground">
+                Agrega al menos un tamaño con su precio.
+              </p>
+            )}
+          </section>
+
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button type="button" variant="outline" size="lg" className="bg-card" onClick={() => navigate('/catalogos/productos')}>
+              Cancelar
+            </Button>
+            <Button disabled={isPending} type="submit" size="lg">
+              {isPending && <Loader2 className="animate-spin" />}
+              {isPending ? 'Guardando…' : 'Guardar producto'}
+            </Button>
+          </div>
         </div>
       </form>
       <NewCategoryModal
@@ -192,10 +203,7 @@ export const ProductoForm = ({ producto, isPending, onSubmit }: Props) => {
         existingSizes={sizesWatch}
         onSizeAdded={handleSubmitNewSize}
         editingSize={productoFormState.editingSize}
-      >
-      </NewSizeModal>
+      />
     </>
   )
 }
-
-

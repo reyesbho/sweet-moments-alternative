@@ -40,12 +40,12 @@ export const AbonosModal = ({ open, onClose, onAgregar }: Props) => {
         <Dialog open={open} onOpenChange={onClose}>
             <DialogContent className="max-w-sm">
                 <DialogHeader>
-                    <DialogTitle>Agregar Abono</DialogTitle>
+                    <DialogTitle>Registrar abono</DialogTitle>
                 </DialogHeader>
 
                 <div className="space-y-4">
                     <div className="space-y-2">
-                        <Label htmlFor="monto">Monto</Label>
+                        <Label htmlFor="monto">Monto (MXN)</Label>
                         <Input
                             id="monto"
                             type="number"
@@ -58,7 +58,7 @@ export const AbonosModal = ({ open, onClose, onAgregar }: Props) => {
                         />
                     </div>
                     <div className="space-y-2">
-                        <Label htmlFor="fecha">Fecha</Label>
+                        <Label htmlFor="fecha">Fecha del abono</Label>
                         <Input
                             id="fecha"
                             type="date"
@@ -77,7 +77,7 @@ export const AbonosModal = ({ open, onClose, onAgregar }: Props) => {
                         onClick={handleAgregar}
                         disabled={!monto || parseFloat(monto) <= 0}
                     >
-                        Agregar abono
+                        Registrar abono
                     </Button>
                 </DialogFooter>
             </DialogContent>
