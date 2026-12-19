@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/sidebar"
 import { Link, useLocation } from "react-router"
 import logo from '../../assets/sweet-moments.webp';
-import { CalendarDays, ClipboardList, Home, LogOut, Package, Plus, type LucideIcon } from "lucide-react";
+import { CalendarDays, ChefHat, ClipboardList, Home, LogOut, Package, Plus, type LucideIcon } from "lucide-react";
 import { useAuthStore } from "@/auth/store/auth.store";
 
 interface MenuSidebar {
@@ -27,6 +27,7 @@ interface MenuSidebar {
 
 const menusPedidos: MenuSidebar[] = [
     { to: '/', title: 'Inicio', icon: Home },
+    { to: '/comandas', title: 'Comandas', icon: ChefHat },
     { to: '/pedidos', title: 'Pedidos', icon: ClipboardList, matchPrefix: '/pedidos/', exclude: '/pedidos/new' },
     { to: '/pedidos/new', title: 'Nuevo pedido', icon: Plus },
     { to: '/calendario', title: 'Calendario', icon: CalendarDays },
