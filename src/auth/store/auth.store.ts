@@ -23,16 +23,16 @@ type Auth = {
     checkAuthStatus: () => Promise<boolean>
 }
 
-export const useAuthStore = create<Auth>()((set) => ({
+export const useAuthStore = create<Auth>()((set, get) => ({
     user: null,
     token: null,
     authStatus: 'checking',
-    // TODO cambiar 
-    isAdmin: () => true,
+    // El rol viene de la API; solo afecta lo que se muestra. La API valida el rol en cada petición.
+    isAdmin: () => get().user?.role === 'admin',
     login: async (email: string, password: string) => {
         try {
             const data = await loginAction(email, password);
-            set({ user: {email, displayName: data.displayName}, token: data.accessToken, authStatus: 'Authenticated'});
+            set({ user: {email, displayName: data.displayName, role: data.role}, token: data.accessToken, authStatus: 'Authenticated'});
             return 'ok';
         } catch (error) {
             set({ user: null, token: null, authStatus: 'not-authenticated'});
@@ -49,7 +49,7 @@ export const useAuthStore = create<Auth>()((set) => ({
             set({ user: null, token: null, authStatus: 'not-authenticated'});
             return false;
         }
-        set({ user: { email: data.email, displayName: data.displayName }, token: data.accessToken, authStatus: 'Authenticated'});
+        set({ user: { email: data.email, displayName: data.displayName, role: data.role }, token: data.accessToken, authStatus: 'Authenticated'});
         return true;
     }
 }))

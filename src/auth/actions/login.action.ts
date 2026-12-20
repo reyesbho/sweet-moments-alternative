@@ -20,7 +20,8 @@ export const loginAction = async (email: string, password: string): Promise<Auth
     } as AuthResponse;
     // Sesión en la API; si la rechaza, también se cierra la de Firebase
     try {
-        await authMomentsAction(authCredentials);
+        const { data } = await authMomentsAction(authCredentials);
+        authCredentials.role = data?.role;
     } catch (error) {
         await logoutAction();
         throw error;
