@@ -21,11 +21,7 @@ export const checkAuthAction = (): Promise<AuthResponse | null> => {
                 };
                 // 🔥 VALIDAR CON BACKEND
                 const response = await authMomentsAction(authUser);
-                if (response.status !== 200) {
-                    await logoutAction();
-                    return resolve(null);
-                }
-                resolve(authUser);
+                resolve({ ...authUser, role: response.data?.role });
             } catch {
                 await logoutAction();
                 resolve(null);

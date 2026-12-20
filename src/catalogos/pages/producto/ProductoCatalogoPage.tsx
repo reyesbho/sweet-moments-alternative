@@ -1,46 +1,56 @@
-import { useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { useProducto } from '@/catalogos/hooks/useProducto';
 import CustomJumbotron from '@/admin/components/CustomJumbotron';
 import { ProductoForm } from './ProductoForm';
 import type { Producto } from '@/interfaces/producto';
 import { toast } from 'sonner';
+import { Skeleton } from '@/components/ui/skeleton';
+import { ArrowLeft } from 'lucide-react';
 
 const ProductoCatalogo = () => {
   const { id } = useParams();
   const { data: producto, mutation } = useProducto(id || '');
   const navigate = useNavigate();
-  const title = (id === 'new' ? 'Registrar nuevo producto' : 'Actualizar producto');
-  const subTitle = (id === 'new' ? 'Aqui puedes registrar un nuevo producto' : 'Aqui puedes actualizar tu producto');
+  const esNuevo = id === 'new';
 
   const handleSubmit = async (productoLike: Partial<Producto> & { file?: File }) => {
     mutation.mutate(productoLike, {
       onSuccess: (producto) => {
-        toast.success(`Producto ${id === 'new' ? 'creado' : 'actualizado'} correctamente`, { position: 'top-right' });
+        toast.success(esNuevo ? 'Producto creado' : 'Producto guardado');
         navigate(`/catalogos/productos/${producto.id}`);
       },
       onError: () => {
-        toast.error(`Error al ${id === 'new' ? 'crear' : 'actualizar'}  el producto`, { position: 'top-right' })
+        toast.error('No se pudo guardar el producto. Revisa los datos e inténtalo de nuevo.');
       }
     })
   };
 
-  if (!producto) return <h1>Loading...</h1>;
+  if (!producto) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-10 w-72" />
+        <Skeleton className="h-96 w-full" />
+      </div>
+    );
+  }
 
   return (
-    <div className="flex flex-col max-w-11/12  ">
-      {/* Header */}
-      <CustomJumbotron title={title} subtitle={subTitle}></CustomJumbotron>
-
-      <div className=' flex flex-col items-center'>
-        <ProductoForm
-          producto={producto}
-          isPending={mutation.isPending}
-          onSubmit={handleSubmit}
-        ></ProductoForm>
-      </div>
+    <div>
+      <Link to="/catalogos/productos" className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-4" />
+        Productos
+      </Link>
+      <CustomJumbotron
+        title={esNuevo ? 'Nuevo producto' : producto.name}
+        subtitle={esNuevo ? 'Agrégalo al catálogo para usarlo en tus pedidos.' : 'Edita sus datos, precios y disponibilidad.'}
+      />
+      <ProductoForm
+        producto={producto}
+        isPending={mutation.isPending}
+        onSubmit={handleSubmit}
+      />
     </div>
   );
 }
-
 
 export default ProductoCatalogo;

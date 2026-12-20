@@ -2,31 +2,28 @@ import type { Size } from '@/interfaces/producto';
 import { formatCurrency } from '@/lib/format-currency';
 import { cn } from '@/lib/utils';
 
-interface Props{
+interface Props {
     size: Size,
     isSelected?: boolean,
     onSelected?: (size: Size) => void
 }
-const SizeBadge = ({size, isSelected=false, onSelected}:Props) => {
 
+// Opción de tamaño con su precio; sirve para elegir (pedido) o para editar (producto)
+const SizeBadge = ({ size, isSelected = false, onSelected }: Props) => {
     return (
         <button
             type="button"
+            aria-pressed={isSelected}
             onClick={() => onSelected?.(size)}
             className={cn(
-                'flex flex-col items-center gap-1 p-3 rounded-lg border-2 transition-all',
+                'flex min-w-24 flex-col items-start rounded-lg border px-3 py-2 text-left transition-colors',
                 isSelected
-                    ? 'border-primary bg-primary/10 text-primary'
-                    : 'border-border hover:border-primary/50 hover:bg-muted/50'
+                    ? 'border-cacao bg-cacao text-white'
+                    : 'border-border bg-card hover:border-caramelo'
             )}
         >
-            <span className="font-medium text-sm">{size.size}</span>
-            <span
-                className={cn(
-                    'text-xs',
-                    isSelected ? 'text-primary' : 'text-muted-foreground'
-                )}
-            >
+            <span className="text-sm font-medium">{size.size}</span>
+            <span className={cn('figure text-sm', isSelected ? 'text-white/80' : 'text-muted-foreground')}>
                 {formatCurrency(size.price || 0)}
             </span>
         </button>

@@ -16,19 +16,25 @@ export const SweetMomentsApp = () => {
       queryKey: ['auth'],
       queryFn: checkAuthStatus,
       retry: false,
-      refetchInterval: 1000 * 60 * 60,
+      // La cookie de la API dura 1 h: se renueva antes de que venza
+      refetchInterval: 1000 * 60 * 50,
       refetchOnWindowFocus: false
     })
 
     if(isLoading){
-      return <h1>Loading...</h1>
+      return (
+        <div className="flex min-h-svh items-center justify-center" role="status">
+          <span className="font-cursive text-2xl text-cacao/70">Dulces Momentos</span>
+          <span className="sr-only">Cargando</span>
+        </div>
+      )
     }
 
     return children;
   }
   return (
     <QueryClientProvider client={queryClient}>
-      <Toaster></Toaster>
+      <Toaster position="top-right" />
       <CheckAuthProvider>
         <RouterProvider router={appRouter}></RouterProvider>
       </CheckAuthProvider>

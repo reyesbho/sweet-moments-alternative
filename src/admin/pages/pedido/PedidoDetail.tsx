@@ -1,203 +1,154 @@
 import { Button } from '@/components/ui/button';
-import {
-    ArrowLeft,
-    Edit,
-    MapPin,
-    Calendar,
-    Clock,
-    MessageSquare,
-    User,
-    CreditCard,
-    Wallet
-} from 'lucide-react';
-import { useNavigate, useParams } from 'react-router';
+import { ArrowLeft, Pencil } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router';
 import { usePedido } from '@/admin/hook/usePedido';
-import { CustomStatusBadge } from '@/admin/components/CustomStatusBadge';
-import { formatDateFromTimestamp, formatDateStringFromTimestamp, getDateStringFromDate, getHourFromDate } from '@/lib/format-date';
+import { CustomStatusBadge, PagoBadge } from '@/admin/components/CustomStatusBadge';
+import { formatDateFromTimestamp, getHourFromDate } from '@/lib/format-date';
 import { CustomProductoPedidoBagde } from '@/admin/components/CustomProductoPedidoBagde';
 import { formatCurrency } from '@/lib/format-currency';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+import { etapaPedido, tipoPagoLabel } from '@/lib/estatus';
+import { Skeleton } from '@/components/ui/skeleton';
+import type { ReactNode } from 'react';
+
+const Bloque = ({ titulo, children }: { titulo: string, children: ReactNode }) => (
+    <section className="surface p-5">
+        <h2 className="mb-3 text-base font-semibold">{titulo}</h2>
+        {children}
+    </section>
+);
+
+const Dato = ({ label, children }: { label: string, children: ReactNode }) => (
+    <div className="flex items-baseline justify-between gap-4 py-1.5 text-sm">
+        <dt className="text-muted-foreground">{label}</dt>
+        <dd className="text-right font-medium">{children}</dd>
+    </div>
+);
 
 export const PedidoDetail = () => {
     const { id } = useParams();
     const navigate = useNavigate();
-    const { data: pedido } = usePedido(id || '');
+    const { data: pedido, isLoading } = usePedido(id || '');
+
+    if (isLoading) {
+        return (
+            <div className="space-y-4">
+                <Skeleton className="h-10 w-72" />
+                <Skeleton className="h-64 w-full" />
+            </div>
+        );
+    }
 
     if (!pedido) {
         return (
-            <div className="flex flex-col items-center justify-center min-h-100 animate-fade-in">
-                <p className="text-muted-foreground text-lg">Pedido no encontrado</p>
-                <Button variant="ghost" onClick={() => navigate('/pedidos')} className="mt-4">
-                    <ArrowLeft className="w-4 h-4 mr-2" />
+            <div className="surface px-5 py-12 text-center">
+                <p className="font-medium">No encontramos este pedido</p>
+                <p className="mt-1 text-sm text-muted-foreground">Puede que se haya eliminado.</p>
+                <Button variant="outline" onClick={() => navigate('/pedidos')} className="mt-4">
+                    <ArrowLeft />
                     Volver a pedidos
                 </Button>
             </div>
         );
     }
 
+    const entrega = formatDateFromTimestamp(pedido.fechaEntrega);
+    const abonos = pedido.abonos ?? [];
+    const abonado = abonos.reduce((acc, a) => acc + a.monto, 0);
+    const restante = Math.max(pedido.total - abonado, 0);
+    const pagado = pedido.estatusPago === 'PAGADO';
+    const avance = pagado ? 100 : pedido.total > 0 ? Math.min((abonado / pedido.total) * 100, 100) : 0;
+
     return (
-        <div className="space-y-6 animate-fade-in flex flex-col max-w-11/12 ">
-            {/* Header */}
-            {/* <CustomJumbotron title='Detalle del pedido' subtitle='Aca puedes ver los detalles del pedido'></CustomJumbotron> */}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                <div className="flex-1">
-                    <div className="flex items-center gap-3">
-                        <h1 className="text-2xl font-display font-bold text-foreground">
-                            Pedido {pedido.id}
-                        </h1>
-                        <CustomStatusBadge status={pedido.estatus} />
-                    </div>
-                    <p className="text-muted-foreground mt-1">
-                        Creado el {formatDateStringFromTimestamp(pedido.fechaCreacion)}
+        <div>
+            <Link to="/pedidos" className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+                <ArrowLeft className="size-4" />
+                Pedidos
+            </Link>
+
+            <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0">
+                    <h1 className="text-[1.75rem] leading-tight font-semibold">{pedido.cliente}</h1>
+                    <p className="mt-1 text-muted-foreground first-letter:uppercase">
+                        Entrega el {format(entrega, "EEEE d 'de' MMMM", { locale: es })} a las {getHourFromDate(entrega)}
                     </p>
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                        <CustomStatusBadge status={pedido.estatus} />
+                        <PagoBadge status={pedido.estatusPago} />
+                        {pedido.etapa && pedido.etapa !== 'SIN_EMPEZAR' && (
+                            <span className="inline-flex items-center rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-medium">
+                                Cocina: {etapaPedido[pedido.etapa].label}
+                            </span>
+                        )}
+                    </div>
                 </div>
-                <Button onClick={() => navigate(`/pedidos/${pedido.id}`)}>
-                    <Edit className="w-4 h-4 mr-2" />
-                    Editar
+                <Button size="lg" onClick={() => navigate(`/pedidos/${pedido.id}`)}>
+                    <Pencil />
+                    Editar pedido
                 </Button>
-            </div>
+            </header>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                    {/* Customer Info */}
-                    <div className="card-elevated p-6 shadow-md">
-                        <h2 className="font-display font-semibold text-lg text-foreground mb-4">
-                            Información del Cliente
-                        </h2>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                                    <User className="w-5 h-5 text-primary" />
-                                </div>
-                                <div>
-                                    <p className="text-sm text-muted-foreground">Nombre</p>
-                                    <p className="font-medium text-foreground">{pedido.cliente}</p>
-                                </div>
-                            </div>
-                            {pedido.lugarEntrega && (
-                                <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                                        <MapPin className="w-5 h-5 text-primary" />
-                                    </div>
-                                    <div>
-                                        <p className="text-sm text-muted-foreground">Dirección</p>
-                                        <p className="font-medium text-foreground">{pedido.lugarEntrega}</p>
-                                    </div>
-                                </div>
-                            )}
-                        </div>
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+                <section className="surface self-start">
+                    <h2 className="border-b border-border px-5 py-4 text-base font-semibold">Productos</h2>
+                    <ul className="divide-y divide-border">
+                        {pedido.productos.map((productoPedido) => (
+                            <li key={productoPedido.id}>
+                                <CustomProductoPedidoBagde productoPedido={productoPedido} />
+                            </li>
+                        ))}
+                    </ul>
+                    <div className="flex items-baseline justify-between border-t border-border bg-muted/40 px-5 py-4">
+                        <p className="font-semibold">Total</p>
+                        <p className="figure text-2xl font-semibold">{formatCurrency(pedido.total)}</p>
                     </div>
-                    <div className="card-elevated p-6 shadow-md">
-                        <h2 className="font-display font-semibold text-lg text-foreground mb-4">
-                            Entrega
-                        </h2>
-                        <div className="flex flex-row gap-5">
-                            <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-lg bg-accent/20 flex items-center justify-center">
-                                    <Calendar className="w-5 h-5 t" />
-                                </div>
-                                <div>
-                                    <p className="text-sm text-muted-foreground">Fecha</p>
-                                    <p className="font-medium text-foreground">
-                                        {getDateStringFromDate(formatDateFromTimestamp(pedido.fechaEntrega))}
-                                    </p>
-                                </div>
-                            </div>
-                            <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-lg bg-accent/20 flex items-center justify-center">
-                                    <Clock className="w-5 h-5 " />
-                                </div>
-                                <div>
-                                    <p className="text-sm text-muted-foreground">Hora</p>
-                                    <p className="font-medium text-foreground">{getHourFromDate(formatDateFromTimestamp(pedido.fechaEntrega))}</p>
-                                </div>
+                </section>
+
+                <div className="space-y-5">
+                    <Bloque titulo="Pago">
+                        <div className="mb-3">
+                            <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={Math.round(avance)} aria-valuemin={0} aria-valuemax={100} aria-label="Avance del pago">
+                                <div className="h-full rounded-full bg-pistache" style={{ width: `${avance}%` }} />
                             </div>
                         </div>
-                    </div>
-
-                    {/* Products */}
-                    <div className="card-elevated p-6 shadow-md">
-                        <h2 className="font-display font-semibold text-lg text-foreground mb-4">
-                            Productos
-                        </h2>
-                        <div className="space-y-4">
-                            {pedido.productos.map((productoPedido) => (
-                                <CustomProductoPedidoBagde
-                                    key={productoPedido.id} productoPedido={productoPedido}
-                                ></CustomProductoPedidoBagde>
-                            ))}
-                            <div className="flex items-center justify-between pt-4 border-t border-border">
-                                <p className="text-lg font-display font-semibold text-foreground">Total</p>
-                                <p className="text-2xl font-display font-bold text-primary">
-                                    {formatCurrency(pedido.total)}
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Pago */}
-                    <div className="card-elevated p-6 shadow-md">
-                        <h2 className="font-display font-semibold text-lg text-foreground mb-4">
-                            Información de Pago
-                        </h2>
-                        <div className="space-y-3">
-                            <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                                    <CreditCard className="w-5 h-5 text-primary" />
-                                </div>
-                                <div>
-                                    <p className="text-sm text-muted-foreground">Estatus pago</p>
-                                    <p className="font-medium text-foreground">{pedido.estatusPago}</p>
-                                </div>
-                            </div>
-                            {pedido.tipoPago && (
-                                <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                                        <Wallet className="w-5 h-5 text-primary" />
-                                    </div>
-                                    <div>
-                                        <p className="text-sm text-muted-foreground">Tipo de pago</p>
-                                        <p className="font-medium text-foreground capitalize">{pedido.tipoPago.toLowerCase()}</p>
-                                    </div>
-                                </div>
-                            )}
-                            {pedido.abonos && pedido.abonos.length > 0 && (
-                                <div className="mt-3">
-                                    <p className="text-sm font-medium mb-2">Abonos registrados</p>
-                                    <div className="space-y-2">
-                                        {pedido.abonos.map((abono, index) => (
-                                            <div key={index} className="flex justify-between items-center bg-muted rounded-lg px-3 py-2 text-sm">
-                                                <span className="text-muted-foreground">{formatDateStringFromTimestamp(abono.fecha)}</span>
-                                                <span className="font-medium">{formatCurrency(abono.monto)}</span>
-                                            </div>
-                                        ))}
-                                        <div className="flex justify-between items-center pt-2 border-t text-sm">
-                                            <span className="text-muted-foreground">Total abonado</span>
-                                            <span className="font-semibold text-done">
-                                                {formatCurrency(pedido.abonos.reduce((acc, a) => acc + a.monto, 0))}
+                        <dl>
+                            <Dato label="Abonado"><span className="figure text-ok">{formatCurrency(pagado ? pedido.total : abonado)}</span></Dato>
+                            <Dato label="Por cobrar"><span className={pagado || restante === 0 ? 'figure' : 'figure text-danger'}>{formatCurrency(pagado ? 0 : restante)}</span></Dato>
+                            {pedido.tipoPago && <Dato label="Forma de pago">{tipoPagoLabel[pedido.tipoPago]}</Dato>}
+                        </dl>
+                        {abonos.length > 0 && (
+                            <div className="mt-3 border-t border-border pt-3">
+                                <h3 className="mb-1 text-sm font-medium">Abonos</h3>
+                                <ul className="text-sm">
+                                    {abonos.map((abono, index) => (
+                                        <li key={index} className="flex justify-between py-1">
+                                            <span className="text-muted-foreground">
+                                                {format(formatDateFromTimestamp(abono.fecha), "d 'de' MMMM", { locale: es })}
                                             </span>
-                                        </div>
-                                        <div className="flex justify-between items-center text-sm">
-                                            <span className="text-muted-foreground">Restante</span>
-                                            <span className="font-semibold text-pending">
-                                                {formatCurrency(pedido.total - pedido.abonos.reduce((acc, a) => acc + a.monto, 0))}
-                                            </span>
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-                    </div>
+                                            <span className="figure">{formatCurrency(abono.monto)}</span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
+                    </Bloque>
 
-                    {/* Notes */}
+                    <Bloque titulo="Entrega">
+                        <dl>
+                            <Dato label="Fecha"><span className="first-letter:uppercase">{format(entrega, "EEE d MMM yyyy", { locale: es })}</span></Dato>
+                            <Dato label="Hora"><span className="figure">{getHourFromDate(entrega)}</span></Dato>
+                            <Dato label="Lugar">{pedido.lugarEntrega || <span className="font-normal text-muted-foreground">Sin dirección</span>}</Dato>
+                        </dl>
+                    </Bloque>
+
                     {pedido.detalles && (
-                        <div className="card-elevated p-6 shadow-md">
-                            <div className="flex items-center gap-2 mb-3">
-                                <MessageSquare className="w-5 h-5 text-muted-foreground" />
-                                <h2 className="font-display font-semibold text-lg text-foreground">Notas</h2>
-                            </div>
-                            <p className="text-muted-foreground">{pedido.detalles}</p>
-                        </div>
+                        <Bloque titulo="Notas">
+                            <p className="text-sm whitespace-pre-line">{pedido.detalles}</p>
+                        </Bloque>
                     )}
                 </div>
+            </div>
         </div>
     );
 }
