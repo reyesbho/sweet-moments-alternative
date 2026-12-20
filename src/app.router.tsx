@@ -10,7 +10,6 @@ import ProductoCatalogo from "./catalogos/pages/producto/ProductoCatalogoPage";
 import { lazy } from "react";
 import AuthLayout from "./auth/layouts/AuthLayout";
 import { LoginPage } from "./auth/pages/login/LoginPage";
-import { RegisterPage } from "./auth/pages/register/RegisterPage";
 import { AdminRoute, NotAuthenticatedRoutes } from "./components/custom/routes/ProtectedRoutes";
 import { PedidoDetail } from "./admin/pages/pedido/PedidoDetail";
 import { PrivacyPolicyPage } from "./public/pages/privacy/PrivacyPolicyPage";
@@ -27,8 +26,9 @@ export const appRouter = createBrowserRouter([
                 element: <LoginPage></LoginPage>
             },
             {
-                path:'register',
-                element: <RegisterPage></RegisterPage>
+                // El registro se quitó: las cuentas las crea el administrador
+                path:'*',
+                element: <Navigate to='/auth/login' replace />
             }
         ]
     },

@@ -16,7 +16,8 @@ export const SweetMomentsApp = () => {
       queryKey: ['auth'],
       queryFn: checkAuthStatus,
       retry: false,
-      refetchInterval: 1000 * 60 * 60,
+      // La cookie de la API dura 1 h: se renueva antes de que venza
+      refetchInterval: 1000 * 60 * 50,
       refetchOnWindowFocus: false
     })
 
