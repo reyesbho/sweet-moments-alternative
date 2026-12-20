@@ -20,13 +20,15 @@ export const LoginPage = () => {
     const formData = new FormData(event.currentTarget);
     const email = formData.get('email') as string;
     const password = formData.get('password') as string;
-    const isSucces = await login(email, password);
-    if (isSucces) {
+    const resultado = await login(email, password);
+    if (resultado === 'ok') {
       navigate('/');
       return;
     }
 
-    setError('El correo o la contraseña no coinciden. Revísalos e inténtalo de nuevo.');
+    setError(resultado === 'sin-acceso'
+      ? 'Esta cuenta no tiene acceso al portal. Pide al administrador que la autorice.'
+      : 'El correo o la contraseña no coinciden. Revísalos e inténtalo de nuevo.');
     setIsPosting(false);
   }
 

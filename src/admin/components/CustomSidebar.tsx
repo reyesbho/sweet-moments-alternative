@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/sidebar"
 import { Link, useLocation } from "react-router"
 import logo from '../../assets/sweet-moments.webp';
-import { CalendarDays, ChefHat, ClipboardList, Home, LogOut, Package, Plus, type LucideIcon } from "lucide-react";
+import { CalendarDays, ChefHat, ClipboardList, Home, LogOut, Package, Plus, Users, type LucideIcon } from "lucide-react";
 import { useAuthStore } from "@/auth/store/auth.store";
 
 interface MenuSidebar {
@@ -36,6 +36,10 @@ const menusPedidos: MenuSidebar[] = [
 const menusCatalogos: MenuSidebar[] = [
     { to: '/catalogos/productos', title: 'Productos', icon: Package, matchPrefix: '/catalogos/productos/', exclude: '/catalogos/productos/new' },
     { to: '/catalogos/productos/new', title: 'Nuevo producto', icon: Plus }
+]
+
+const menusAdministracion: MenuSidebar[] = [
+    { to: '/usuarios', title: 'Usuarios', icon: Users }
 ]
 
 const isActive = (menu: MenuSidebar, pathname: string) => {
@@ -74,7 +78,7 @@ const MenuGroup = ({ label, menus }: { label: string, menus: MenuSidebar[] }) =>
 }
 
 export function CustomSidebar() {
-    const { logout, user } = useAuthStore();
+    const { logout, user, isAdmin } = useAuthStore();
 
     return (
         <Sidebar className="border-r-0">
@@ -87,6 +91,7 @@ export function CustomSidebar() {
             <SidebarContent className="gap-2 px-1">
                 <MenuGroup label="Pedidos" menus={menusPedidos} />
                 <MenuGroup label="Catálogo" menus={menusCatalogos} />
+                {isAdmin() && <MenuGroup label="Administración" menus={menusAdministracion} />}
             </SidebarContent>
             <SidebarFooter className="border-t border-sidebar-border p-3">
                 {user?.email && (

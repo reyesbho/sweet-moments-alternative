@@ -1,12 +1,12 @@
 
 import { create } from 'zustand'
-import { loginAction } from '../actions/login.action'
+import { SinAccesoError, loginAction } from '../actions/login.action'
 import { checkAuthAction } from '../actions/check-auth.action';
-import { registerAction } from '../actions/register.action';
 import type { User } from '../interface/user.interface';
 import { logoutAction } from '../actions/logout.action';
 
 type AuthStatus = 'Authenticated' | 'not-authenticated' | 'checking';
+export type LoginResultado = 'ok' | 'credenciales' | 'sin-acceso';
 
 type Auth = {
     //properties
@@ -18,38 +18,25 @@ type Auth = {
     isAdmin: () => boolean,
 
     //actions
-    register: (email: string, password: string, fullName: string) => Promise<boolean>,
-    login: (email: string, password: string) => Promise<boolean>,
+    login: (email: string, password: string) => Promise<LoginResultado>,
     logout: () => void,
     checkAuthStatus: () => Promise<boolean>
 }
 
-export const useAuthStore = create<Auth>()((set) => ({
+export const useAuthStore = create<Auth>()((set, get) => ({
     user: null,
     token: null,
     authStatus: 'checking',
-    // TODO cambiar 
-    isAdmin: () => true,
-    register: async (email: string, password: string, fullName) => {
-        try {
-            const data = await registerAction(email, password);
-            set({ user: {email, displayName: fullName}, token: data.accessToken, authStatus: 'Authenticated'});
-            return true;
-        } catch (error) {
-            set({ user: null, token: null, authStatus: 'not-authenticated'});
-            localStorage.removeItem('token')
-            return false;
-        }
-    },
+    // El rol viene de la API; solo afecta lo que se muestra. La API valida el rol en cada petición.
+    isAdmin: () => get().user?.role === 'admin',
     login: async (email: string, password: string) => {
         try {
             const data = await loginAction(email, password);
-            set({ user: {email, displayName: data.displayName}, token: data.accessToken, authStatus: 'Authenticated'});
-            return true;
+            set({ user: {email, displayName: data.displayName, role: data.role}, token: data.accessToken, authStatus: 'Authenticated'});
+            return 'ok';
         } catch (error) {
             set({ user: null, token: null, authStatus: 'not-authenticated'});
-            localStorage.removeItem('token')
-            return false;
+            return error instanceof SinAccesoError ? 'sin-acceso' : 'credenciales';
         }
     },
     logout: async() => {
@@ -62,7 +49,7 @@ export const useAuthStore = create<Auth>()((set) => ({
             set({ user: null, token: null, authStatus: 'not-authenticated'});
             return false;
         }
-        set({ user: { email: data.email, displayName: data.displayName }, token: data.accessToken, authStatus: 'Authenticated'});
+        set({ user: { email: data.email, displayName: data.displayName, role: data.role }, token: data.accessToken, authStatus: 'Authenticated'});
         return true;
     }
 }))
