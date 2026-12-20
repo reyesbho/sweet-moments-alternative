@@ -8,7 +8,7 @@ import { CustomProductoPedidoBagde } from '@/admin/components/CustomProductoPedi
 import { formatCurrency } from '@/lib/format-currency';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { tipoPagoLabel } from '@/lib/estatus';
+import { etapaPedido, tipoPagoLabel } from '@/lib/estatus';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { ReactNode } from 'react';
 
@@ -76,6 +76,11 @@ export const PedidoDetail = () => {
                     <div className="mt-3 flex flex-wrap gap-1.5">
                         <CustomStatusBadge status={pedido.estatus} />
                         <PagoBadge status={pedido.estatusPago} />
+                        {pedido.etapa && pedido.etapa !== 'SIN_EMPEZAR' && (
+                            <span className="inline-flex items-center rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-medium">
+                                Cocina: {etapaPedido[pedido.etapa].label}
+                            </span>
+                        )}
                     </div>
                 </div>
                 <Button size="lg" onClick={() => navigate(`/pedidos/${pedido.id}`)}>

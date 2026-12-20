@@ -3,6 +3,7 @@ import HomePage from "./admin/pages/home/HomePage";
 import PedidosPage from "./admin/pages/pedidos/PedidosPage";
 import PedidoPage from "./admin/pages/pedido/PedidoPage";
 import CalendarioPage from "./admin/pages/calendario/CalendarioPage";
+import ComandasPage from "./admin/pages/comandas/ComandasPage";
 import AdminLayout from "./admin/layouts/AdminLayout";
 import ProductosCatalogoPage from "./catalogos/pages/productos/ProductosCatalogoPage";
 import ProductoCatalogo from "./catalogos/pages/producto/ProductoCatalogoPage";
@@ -50,6 +51,10 @@ export const appRouter = createBrowserRouter([
             {
                 path:'pedidos/detail/:id',
                 element: <PedidoDetail></PedidoDetail>
+            },
+            {
+                path:'comandas',
+                element: <ComandasPage></ComandasPage>
             },
             {
                 path:'calendario',
