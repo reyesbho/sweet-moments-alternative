@@ -29,6 +29,7 @@ export interface Pedido {
     productos:     ProductoPedido[];
     detalles:      string;
     abonos?:       Abono[];
+    etapa?:        EtapaPedido;
 }
 
 
@@ -46,6 +47,8 @@ export interface ProductoPedido {
 export type EstatusPedido = 'DONE' | 'TODO' | 'CANCELED' | 'DELETE';
 export type EstatusPago = 'PENDIENTE' | 'PAGADO' | 'ABONADO';
 export type TipoPago = 'EFECTIVO' | 'TRANSFERENCIA';
+// Etapa de cocina (comanda): flujo independiente del estatus del pedido
+export type EtapaPedido = 'SIN_EMPEZAR' | 'HORNEANDO' | 'PREPARACION' | 'LISTO';
 
 export const ESTATUS_PEDIDO = [
   'DONE',
