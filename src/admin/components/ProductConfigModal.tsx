@@ -1,177 +1,93 @@
-import { useMemo, useState } from 'react';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Minus, Package, Plus } from 'lucide-react';
-import type { Size } from '@/interfaces/producto';
-import type { ProductoPedido } from '@/interfaces/pedidos-response';
+import { useState, type FormEvent } from 'react';
 import { v4 as uuidv4 } from 'uuid';
-import { formatCurrency } from '@/lib/format-currency';
-import SizeBadge from './SizeBadge';
+import { Campo } from '@/components/custom/Campo';
+import { Cantidad } from '@/components/custom/Cantidad';
+import { FotoProducto } from '@/components/custom/FotoProducto';
+import { Opciones } from '@/components/custom/Opciones';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
+import type { ProductoPedido } from '@/interfaces/pedidos-response';
+import type { Producto, Size } from '@/interfaces/producto';
 import { categoriaLabel } from '@/lib/categoria';
-
+import { formatCurrency } from '@/lib/format-currency';
 
 interface ProductConfigModalProps {
-  productoPedido: Partial<ProductoPedido>;
-  open: boolean;
+  // Se monta con cada producto elegido, así que siempre empieza limpio
+  producto: Producto;
   onClose: () => void;
   onConfirm: (product: ProductoPedido) => void;
 }
 
+export function ProductConfigModal({ producto, onClose, onConfirm }: ProductConfigModalProps) {
+  // Si solo hay un tamaño no hay nada que elegir
+  const [size, setSize] = useState<Size | undefined>(
+    producto.sizes.length === 1 ? producto.sizes[0] : producto.sizes.find(s => s.size === 'Por defecto')
+  );
+  const [error, setError] = useState(false);
+  const [cantidad, setCantidad] = useState(1);
+  const [notas, setNotas] = useState('');
+  const subtotal = (size?.price ?? 0) * cantidad;
 
-export function ProductConfigModal({
-  productoPedido,
-  open,
-  onClose,
-  onConfirm,
-}: ProductConfigModalProps) {
-  const { producto: product } = productoPedido;
-  const [sizeSelected, setSizeSelected] = useState<Size | undefined>(productoPedido.producto?.sizes.find(size => size.size === 'Por defecto'));
-  const [errorSize, setErrorSize] = useState<string | null>(null)
-  const [quantity, setQuantity] = useState(1);
-  const [notes, setNotes] = useState('');
-  const subTotal = useMemo(() => {
-    if (!sizeSelected) return 0;
-    return sizeSelected.price * quantity;
-  }, [sizeSelected, quantity])
-
-  const handleClose = () => {
-    // Reset state when closing
-    setSizeSelected({ size: 'Por defecto', price: 0 });
-    setQuantity(1);
-    setNotes('');
+  const handleConfirm = (e: FormEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!size) {
+      setError(true);
+      return;
+    }
+    onConfirm({ id: uuidv4(), producto, size, cantidad, caracteristicas: notas, subtotal });
     onClose();
   };
 
-  if (!productoPedido || !product) return null;
-
-  const handleConfirm = () => {
-    if (!sizeSelected) {
-      setErrorSize('Seleccione un tamaño')
-      return;
-    }
-
-    const productoFinal: ProductoPedido = {
-      id: productoPedido.id ?? uuidv4(),
-      producto: productoPedido.producto!,
-      size: sizeSelected,
-      cantidad: quantity,
-      caracteristicas: notes,
-      subtotal: subTotal,
-    };
-
-    onConfirm(productoFinal);
-
-    handleClose();
-  };
-
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && handleClose()}>
+    <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Agregar al pedido</DialogTitle>
-          <DialogDescription>
-            Elige tamaño y cantidad.
-          </DialogDescription>
+        <DialogHeader className="flex-row items-center gap-3">
+          <FotoProducto src={producto.imagen} className="size-14 rounded-md" />
+          <div className="min-w-0">
+            <DialogTitle>{producto.name}</DialogTitle>
+            <DialogDescription className="line-clamp-2">{producto.descripcion || categoriaLabel(producto.category)}</DialogDescription>
+          </div>
         </DialogHeader>
 
-        <div className="space-y-5">
-          {/* Product Preview */}
-          <div className="flex gap-3">
-            <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted">
-              {product.imagen
-                ? <img src={product.imagen} alt="" className="size-full object-cover" />
-                : <Package className="size-6 text-muted-foreground/60" />}
-            </div>
-            <div className="min-w-0 flex-1">
-              <h3 className="font-semibold">{product.name}</h3>
-              <p className="text-sm text-muted-foreground">{categoriaLabel(product.category)}</p>
-              {product.descripcion && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{product.descripcion}</p>}
-            </div>
+        <form onSubmit={handleConfirm} className="space-y-5">
+          <div className="space-y-2">
+            <p className="text-sm font-medium">Tamaño</p>
+            <Opciones
+              etiqueta="Tamaño"
+              name="tamano"
+              variante="tarjeta"
+              invalido={error}
+              value={size?.size}
+              onChange={(valor) => { setSize(producto.sizes.find(s => s.size === valor)); setError(false); }}
+              opciones={producto.sizes.map(s => ({ value: s.size, label: s.size === 'Por defecto' ? 'Único' : s.size, detalle: formatCurrency(s.price ?? 0) }))}
+            />
+            {error && <p role="alert" className="text-sm text-danger">Elige un tamaño.</p>}
           </div>
 
-          {/* Size Selection */}
-          <div className="space-y-2">
-            <Label>Tamaño</Label>
-            <div className="flex flex-wrap gap-2">
-              {product.sizes.map((sizeOption) => {
-                const isSelected = sizeSelected?.size === sizeOption.size;
-                return (
-                  <SizeBadge key={sizeOption?.size} size={sizeOption} isSelected={isSelected} onSelected={(sizeSelected) => {setErrorSize(''); setSizeSelected(sizeSelected);}}></SizeBadge>
-                );
-              })}
-            </div>
-            {errorSize && <p className="text-sm text-danger">Elige un tamaño.</p>}
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-medium">Cantidad</p>
+            <Cantidad de={producto.name} value={cantidad} onMenos={() => setCantidad(Math.max(1, cantidad - 1))} onMas={() => setCantidad(cantidad + 1)} />
           </div>
 
-          {/* Quantity */}
-          <div className="space-y-2">
-            <Label>Cantidad</Label>
-            <div className="inline-flex items-center rounded-lg border border-border">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-lg"
-                aria-label="Quitar una pieza"
-                onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                disabled={quantity <= 1}
-              >
-                <Minus className="h-4 w-4" />
-              </Button>
-              <span className="figure w-12 text-center text-lg font-semibold" aria-live="polite">{quantity}</span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-lg"
-                aria-label="Agregar una pieza"
-                onClick={() => setQuantity(quantity + 1)}
-              >
-                <Plus className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-
-          {/* Notes */}
-          <div className="space-y-2">
-            <Label htmlFor="product-notes">
-              Indicaciones <span className="font-normal text-muted-foreground">(opcional)</span>
-            </Label>
+          <Campo id="product-notes" label="Indicaciones para cocina" opcional>
             <Textarea
-              id="product-notes"
-              placeholder="Ej. sin nuez, letrero «Feliz cumpleaños, Ana»"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              rows={3}
+              placeholder="Sin nuez, letrero «Feliz cumpleaños, Ana»"
+              value={notas}
+              onChange={(e) => setNotas(e.target.value)}
+              rows={2}
               className="resize-none"
             />
-          </div>
+          </Campo>
 
-          {/* Subtotal */}
-          <div className="flex items-baseline justify-between border-t border-border pt-4">
-            <span className="text-muted-foreground">Subtotal</span>
-            <span className="figure text-xl font-semibold">{formatCurrency(subTotal)}</span>
-          </div>
-        </div>
-
-        <DialogFooter className="gap-2">
-          <Button type="button" variant="outline" onClick={handleClose}>
-            Cancelar
-          </Button>
-          <Button
-            type="button"
-            onClick={handleConfirm}
-          >
-            Agregar al pedido
-          </Button>
-        </DialogFooter>
+          <DialogFooter>
+            <Button type="button" variant="outline" size="lg" onClick={onClose}>Cancelar</Button>
+            <Button type="submit" size="lg" className="figure sm:flex-1">
+              Agregar{size && `, ${formatCurrency(subtotal)}`}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );

@@ -10,6 +10,8 @@ interface Props{
     onSubmit: (productoLike: Partial<Producto>) => Promise<void>
 }
 
+const MAX_FOTO_MB = 4;
+
 interface FormInputs extends Producto {
   file?: File
 }
@@ -24,20 +26,26 @@ export const useProductoForm = ({producto, onSubmit}:Props) => {
 
   const handleSubmitLocal = (productoLike: Producto) => {
     if(!productoLike.category) {
-      form.setError('category', { message: 'Seleccione una categoria' })
+      form.setError('category', { message: 'Elige una categoría.' })
       return;
     }
 
     if (!productoLike.sizes || productoLike.sizes.length <= 0) {
-      form.setError('sizes', { message: 'Se requere minimo un tamaño y precio' })
+      form.setError('sizes', { message: 'Agrega al menos un tamaño con su precio.' })
       return;
     };
-    onSubmit(productoLike);
+    return onSubmit(productoLike);
   }
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
-    if (!files) return;
+    if (!files?.[0]) return;
+    // El servidor no acepta archivos más pesados; se avisa antes de llenar el resto
+    if (files[0].size > MAX_FOTO_MB * 1024 * 1024) {
+      toast.error(`La foto pesa más de ${MAX_FOTO_MB} MB. Elige una más ligera.`);
+      e.target.value = '';
+      return;
+    }
     dispatch({type:'SET_IMAGE', payload: files[0]})
     form.setValue('file', files[0]);
   }
@@ -46,10 +54,12 @@ export const useProductoForm = ({producto, onSubmit}:Props) => {
     mutationCatetory.mutate(categoryLike, {
       onSuccess: () => {
         toast.success('Categoría agregada');
+        // Se creó para este producto: queda elegida
+        if (categoryLike.descripcion) handleSelectCategory({ id: categoryLike.descripcion, descripcion: categoryLike.descripcion });
         dispatch({type: 'CLOSE_CATEGORY_MODAL'});
       },
       onError: () => {
-        toast.error('Error al crear la categoria')
+        toast.error('No se pudo agregar la categoría. Inténtalo de nuevo.')
       }
     })
   }
@@ -59,7 +69,8 @@ export const useProductoForm = ({producto, onSubmit}:Props) => {
     const newSizes = isEditing
       ? sizesWatch.map(s => s.size === size.size ? size : s)
       : [...sizesWatch, size];
-    form.setValue("sizes", newSizes);
+    form.setValue("sizes", newSizes, { shouldDirty: true });
+    form.clearErrors("sizes");
     dispatch({type: 'CLOSE_SIZE_MODAL'});
   }
 
@@ -67,8 +78,12 @@ export const useProductoForm = ({producto, onSubmit}:Props) => {
     dispatch({ type: 'OPEN_SIZE_MODAL_EDIT', payload: size });
   }
 
+  const handleRemoveSize = (size: Size) => {
+    form.setValue("sizes", sizesWatch.filter(s => s.size !== size.size), { shouldDirty: true });
+  }
+
   const handleSelectCategory = (category: Category) => {
-    form.setValue("category", category.descripcion);
+    form.setValue("category", category.descripcion, { shouldDirty: true });
     form.clearErrors("category");
   }
 
@@ -82,6 +97,7 @@ export const useProductoForm = ({producto, onSubmit}:Props) => {
     dispatch,
     handleSelectCategory,
     handleEditSize,
+    handleRemoveSize,
     handleSubmitNewSize,
     handleSubmitedNewCatery,
     handleFileChange,

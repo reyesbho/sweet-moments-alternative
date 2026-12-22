@@ -1,69 +1,53 @@
-import { Input } from "@/components/ui/input"
-import { cn } from "@/lib/utils"
-import { Search } from "lucide-react"
-import { useRef, type FormEvent } from "react"
+import { useEffect, useState } from "react"
 import { useSearchParams } from "react-router"
+import { Buscador } from "@/components/custom/Buscador"
+import { Segmento, Segmentos } from "@/components/custom/Segmentos"
 
 const opcionesEstatus = [
-    { value: 'ALL', label: 'Todos' },
     { value: 'TODO', label: 'Por hacer' },
     { value: 'DONE', label: 'Entregados' },
     { value: 'CANCELED', label: 'Cancelados' },
+    { value: 'ALL', label: 'Todos' },
 ]
 
-export const CustomFilters = () => {
+export const CustomFilters = ({ estatus }: { estatus: string }) => {
     const [searchParams, setSearchParams] = useSearchParams();
-    const cliente = searchParams.get('cliente') ?? undefined;
-    const estatus = searchParams.get('estatus') ?? 'ALL';
-    const inputCliente = useRef<HTMLInputElement>(null);
+    const cliente = searchParams.get('cliente') ?? '';
+    const [texto, setTexto] = useState(cliente);
 
-    const handleSearch = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        const valor = inputCliente.current?.value.trim() ?? '';
-        if (valor) searchParams.set('cliente', valor);
-        else searchParams.delete('cliente');
-        setSearchParams(searchParams);
-    }
+    // Se busca al dejar de escribir; la URL guarda la búsqueda para poder regresar a ella
+    useEffect(() => {
+        const valor = texto.trim();
+        if (valor === cliente) return;
+        const espera = setTimeout(() => {
+            setSearchParams(prev => {
+                const params = new URLSearchParams(prev);
+                if (valor) params.set('cliente', valor);
+                else params.delete('cliente');
+                // Al buscar se mira en todos los estados, salvo que después se elija uno
+                params.delete('estatus');
+                return params;
+            }, { replace: true });
+        }, valor ? 400 : 0);
+        return () => clearTimeout(espera);
+    }, [texto, cliente, setSearchParams]);
 
-    const handleEstatusChange = (value: string) => {
-        if (value === 'ALL') searchParams.delete('estatus');
-        else searchParams.set('estatus', value);
-        setSearchParams(searchParams);
-    }
+    const elegirEstatus = (value: string) => setSearchParams(prev => {
+        const params = new URLSearchParams(prev);
+        params.set('estatus', value);
+        return params;
+    }, { replace: true });
 
     return (
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div role="group" aria-label="Filtrar por estado" className="inline-flex w-fit rounded-lg border border-border bg-card p-0.5">
-                {opcionesEstatus.map(opcion => {
-                    const activo = estatus === opcion.value;
-                    return (
-                        <button
-                            key={opcion.value}
-                            type="button"
-                            aria-pressed={activo}
-                            onClick={() => handleEstatusChange(opcion.value)}
-                            className={cn(
-                                'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
-                                activo ? 'bg-cacao text-white' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                            )}
-                        >
-                            {opcion.label}
-                        </button>
-                    );
-                })}
-            </div>
-
-            <form role="search" onSubmit={handleSearch} className="relative w-full sm:max-w-xs">
-                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                    ref={inputCliente}
-                    type="search"
-                    aria-label="Buscar por cliente"
-                    placeholder="Buscar cliente y presiona Enter"
-                    defaultValue={cliente}
-                    className="bg-card pl-9"
-                />
-            </form>
+        <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <Segmentos etiqueta="Filtrar por estado">
+                {opcionesEstatus.map(opcion => (
+                    <Segmento key={opcion.value} activo={estatus === opcion.value} onClick={() => elegirEstatus(opcion.value)}>
+                        {opcion.label}
+                    </Segmento>
+                ))}
+            </Segmentos>
+            <Buscador etiqueta="Buscar por nombre del cliente" value={texto} onChange={setTexto} className="w-full md:max-w-xs" />
         </div>
     )
 }

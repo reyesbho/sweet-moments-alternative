@@ -3,7 +3,9 @@ import { formatDistanceToNow } from "date-fns";
 import { es } from "date-fns/locale";
 import { KeyRound, MoreHorizontal, Power, ShieldCheck, UserPlus, UserRound } from "lucide-react";
 import { toast } from "sonner";
-import CustomJumbotron from "@/admin/components/CustomJumbotron";
+import { EstadoError } from "@/components/custom/Aviso";
+import { ConfirmarDialogo } from "@/components/custom/ConfirmarDialogo";
+import { Encabezado } from "@/components/custom/Encabezado";
 import { NuevoUsuarioModal } from "@/admin/components/usuarios/NuevoUsuarioModal";
 import { ContrasenaModal } from "@/admin/components/usuarios/ContrasenaModal";
 import { useUsuarios } from "@/admin/hook/useUsuarios";
@@ -29,13 +31,14 @@ const Estado = ({ usuario }: { usuario: Usuario }) => {
         : usuario.role === null
             ? ['Sin acceso', 'bg-warn-bg text-warn border-warn-border']
             : [ROLES_INFO[usuario.role].label, usuario.role === 'admin' ? 'bg-cacao text-white border-cacao' : 'bg-ok-bg text-ok border-ok-border'];
-    return <span className={cn('inline-flex h-6 items-center rounded-full border px-2.5 text-xs font-medium whitespace-nowrap', clases)}>{texto}</span>;
+    return <span className={cn('inline-flex h-6 items-center rounded-full border px-2.5 text-sm font-medium whitespace-nowrap', clases)}>{texto}</span>;
 }
 
 const UsuariosPage = () => {
-    const { usuarios, isLoading, isError, crear, actualizar } = useUsuarios();
+    const { usuarios, isLoading, isError, isFetching, refetch, crear, actualizar } = useUsuarios();
     const miCorreo = useAuthStore(s => s.user?.email);
     const [nuevoAbierto, setNuevoAbierto] = useState(false);
+    const [desactivar, setDesactivar] = useState<Usuario | null>(null);
     const [cambiarContrasena, setCambiarContrasena] = useState<Usuario | null>(null);
 
     const cambiar = (usuario: Usuario, cambios: UsuarioCambios, exito: string) =>
@@ -51,13 +54,21 @@ const UsuariosPage = () => {
 
     const nombre = (u: Usuario) => u.displayName || u.email;
 
+    const cambiarActivo = (usuario: Usuario) => cambiar(
+        usuario,
+        { disabled: !usuario.disabled },
+        usuario.disabled
+            ? `${nombre(usuario)} puede volver a entrar.`
+            : `${nombre(usuario)} ya no puede entrar. Se cerraron sus sesiones.`
+    );
+
     return (
         <>
-            <CustomJumbotron
-                title="Usuarios"
-                subtitle="Quién puede entrar al portal y a la app."
-                action={
-                    <Button size="lg" onClick={() => setNuevoAbierto(true)}>
+            <Encabezado
+                titulo="Usuarios"
+                detalle="Quién puede entrar al portal y a la app."
+                acciones={
+                    <Button size="lg" className="max-sm:flex-1" onClick={() => setNuevoAbierto(true)}>
                         <UserPlus />
                         Nuevo usuario
                     </Button>
@@ -65,10 +76,7 @@ const UsuariosPage = () => {
             />
 
             {isError ? (
-                <div className="surface px-5 py-12 text-center">
-                    <p className="font-medium">No se pudieron cargar los usuarios</p>
-                    <p className="mt-1 text-sm text-muted-foreground">Recarga la página. Si sigue fallando, revisa la conexión.</p>
-                </div>
+                <div className="surface"><EstadoError que="la lista de usuarios" onReintentar={refetch} reintentando={isFetching} /></div>
             ) : isLoading ? (
                 <div className="surface divide-y divide-border">
                     {Array.from({ length: 3 }, (_, i) => <div key={i} className="p-4"><Skeleton className="h-10 w-full" /></div>)}
@@ -79,25 +87,23 @@ const UsuariosPage = () => {
                         const soyYo = usuario.email === miCorreo;
                         return (
                             <li key={usuario.uid} className={cn('flex items-center gap-3 px-4 py-3 sm:px-5', usuario.disabled && 'text-muted-foreground')}>
-                                <span aria-hidden className="hidden size-10 shrink-0 items-center justify-center rounded-full bg-muted sm:flex">
+                                <span aria-hidden className="hidden size-10 shrink-0 items-center justify-center rounded-full bg-accent text-caramelo sm:flex">
                                     {usuario.role === 'admin' ? <ShieldCheck className="size-5" /> : <UserRound className="size-5" />}
                                 </span>
                                 <div className="min-w-0 flex-1">
-                                    <p className="truncate font-medium text-foreground">
+                                    <p className="truncate font-semibold text-foreground">
                                         {nombre(usuario)}
                                         {soyYo && <span className="ml-2 text-sm font-normal text-muted-foreground">(tú)</span>}
                                     </p>
-                                    <p className="truncate text-sm text-muted-foreground">
-                                        {usuario.displayName && <>{usuario.email}, </>}
-                                        {ultimoAcceso(usuario)}
-                                    </p>
+                                    {usuario.displayName && <p className="truncate text-sm text-muted-foreground">{usuario.email}</p>}
+                                    <p className="truncate text-sm text-muted-foreground">{ultimoAcceso(usuario)}</p>
                                 </div>
                                 <Estado usuario={usuario} />
 
                                 {/* El admin no puede quitarse el acceso a sí mismo */}
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
-                                        <Button variant="ghost" size="icon" className="size-10 shrink-0" aria-label={`Acciones para ${nombre(usuario)}`}>
+                                        <Button variant="ghost" size="icon" aria-label={`Acciones para ${nombre(usuario)}`}>
                                             <MoreHorizontal />
                                         </Button>
                                     </DropdownMenuTrigger>
@@ -120,14 +126,8 @@ const UsuariosPage = () => {
                                             <>
                                                 <DropdownMenuSeparator />
                                                 <DropdownMenuItem
-                                                    className={cn(!usuario.disabled && 'text-danger focus:text-danger')}
-                                                    onSelect={() => cambiar(
-                                                        usuario,
-                                                        { disabled: !usuario.disabled },
-                                                        usuario.disabled
-                                                            ? `${nombre(usuario)} puede volver a entrar.`
-                                                            : `${nombre(usuario)} ya no puede entrar. Se cerraron sus sesiones.`
-                                                    )}
+                                                    variant={usuario.disabled ? 'default' : 'destructive'}
+                                                    onSelect={() => usuario.disabled ? cambiarActivo(usuario) : setDesactivar(usuario)}
                                                 >
                                                     <Power />
                                                     {usuario.disabled ? 'Reactivar' : 'Desactivar'}
@@ -141,6 +141,16 @@ const UsuariosPage = () => {
                     })}
                 </ul>
             )}
+
+            <ConfirmarDialogo
+                abierto={!!desactivar}
+                titulo={`¿Desactivar a ${desactivar ? nombre(desactivar) : ''}?`}
+                descripcion="Se cierran sus sesiones y ya no podrá entrar al portal ni a la app. Puedes reactivar la cuenta cuando quieras."
+                confirmar="Desactivar"
+                destructivo
+                onConfirmar={() => { if (desactivar) cambiarActivo(desactivar); setDesactivar(null); }}
+                onCancelar={() => setDesactivar(null)}
+            />
 
             <NuevoUsuarioModal
                 open={nuevoAbierto}

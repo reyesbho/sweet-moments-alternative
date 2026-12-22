@@ -1,17 +1,11 @@
-import { useRef, useState } from 'react';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { useState, type FormEvent } from 'react';
 import { Loader2 } from 'lucide-react';
+import { Campo } from '@/components/custom/Campo';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import type { Category } from '@/interfaces/producto';
+import { aClaveCategoria, categoriaLabel } from '@/lib/categoria';
 
 interface NewCategoryModalProps {
   open: boolean;
@@ -21,79 +15,50 @@ interface NewCategoryModalProps {
   isPending?: boolean;
 }
 
-export function NewCategoryModal({
-  open,
-  onOpenChange,
-  onCategoryCreated,
-  existingCategories,
-  isPending = false,
-}: NewCategoryModalProps) {
-  const [error, setError] = useState('');
-  const categoryRef = useRef<HTMLInputElement>(null);
+export function NewCategoryModal({ open, onOpenChange, onCategoryCreated, existingCategories, isPending = false }: NewCategoryModalProps) {
+  const [nombre, setNombre] = useState('');
+  const [error, setError] = useState<string>();
+  // La API guarda "rosca_reyes"; la persona escribe "Rosca reyes" y aquí se convierte
+  const clave = aClaveCategoria(nombre);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    const trimmedName = categoryRef.current?.value;
-    
-    if (!trimmedName) {
-      setError('Escribe el nombre de la categoría.');
-      return;
-    }
-
-    if(!trimmedName.match(/^[a-z_]+$/)){
-      setError('Usa solo letras minúsculas y guion bajo.');
-      return;
-    }
-    
-    if (existingCategories.some(cat => cat.descripcion.toLowerCase() === trimmedName.toLowerCase())) {
-      setError('Ya existe una categoría con ese nombre.');
-      return;
-    }
-    
-    onCategoryCreated({descripcion: trimmedName});
-    setError('');
+  const handleClose = () => {
+    setNombre('');
+    setError(undefined);
     onOpenChange();
   };
 
-  const handleClose = () => {
-    setError('');
-    onOpenChange();
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!clave) return setError('Escribe el nombre de la categoría, solo con letras.');
+    if (clave.length > 20) return setError('Usa 20 letras o menos.');
+    if (existingCategories.some(cat => cat.descripcion === clave)) return setError('Ya existe una categoría con ese nombre.');
+    // El modal se cierra cuando la API confirma; si falla, el texto sigue aquí
+    onCategoryCreated({ descripcion: clave });
   };
 
   return (
-    <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-md">
+    <Dialog open={open} onOpenChange={(abierto) => !abierto && handleClose()}>
+      <DialogContent className="sm:max-w-md" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>Nueva categoría</DialogTitle>
-          <DialogDescription>
-            Usa minúsculas y guion bajo en lugar de espacios, por ejemplo rosca_reyes.
-          </DialogDescription>
         </DialogHeader>
-        
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="category-name">Nombre</Label>
-            <Input
-              id="category-name"
-              ref={categoryRef}
-              placeholder="Ej: rosca_reyes"
-              autoFocus
-            />
-            {error && (
-              <p className="text-sm text-danger">{error}</p>
-            )}
-          </div>
-          
-          <DialogFooter className="gap-2">
-            <Button type="button" variant="outline" onClick={handleClose}>
-              Cancelar
-            </Button>
+
+        <form onSubmit={handleSubmit} noValidate className="space-y-5">
+          <Campo
+            id="category-name"
+            label="Nombre"
+            error={error}
+            ayuda={clave && categoriaLabel(clave) !== nombre.trim() ? `Se va a mostrar como «${categoriaLabel(clave)}».` : 'Por ejemplo, Gelatinas.'}
+          >
+            <Input value={nombre} onChange={(e) => { setNombre(e.target.value); setError(undefined); }} autoComplete="off" autoFocus />
+          </Campo>
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={handleClose}>Cancelar</Button>
             <Button type="submit" disabled={isPending}>
-              {isPending
-                ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Guardando...</>
-                : 'Agregar categoría'
-              }
+              {isPending && <Loader2 className="animate-spin" />}
+              {isPending ? 'Agregando…' : 'Agregar categoría'}
             </Button>
           </DialogFooter>
         </form>

@@ -1,28 +1,41 @@
-import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
-import { format } from "date-fns"
-import { es } from "date-fns/locale"
+import { useState } from "react"
 import { Outlet, useLocation } from "react-router"
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { cn } from "@/lib/utils"
+import { BarraPestanas } from "../components/BarraPestanas"
 import { CustomSidebar } from "../components/CustomSidebar"
+
+// Última preferencia guardada; sin ella, en tablet el menú empieza plegado para dar espacio
+const menuAbierto = () => {
+  const guardado = document.cookie.match(/(?:^|; )sidebar_state=(true|false)/)?.[1];
+  return guardado ? guardado === 'true' : window.innerWidth >= 1100;
+}
 
 // Layout compartido por pedidos y catálogos
 const AdminLayout = () => {
-  const hoy = format(new Date(), "EEEE d 'de' MMMM", { locale: es });
+  const { pathname } = useLocation();
+  const [abierto] = useState(menuAbierto);
   // Comandas es un tablero: usa todo el ancho disponible en pantallas grandes
-  const anchoCompleto = useLocation().pathname.startsWith('/comandas');
+  const anchoCompleto = pathname.startsWith('/comandas');
+  // En los formularios, la parte de abajo es para guardar: ahí no van las pestañas
+  const esFormulario = /^\/(pedidos|catalogos\/productos)\/[^/]+$/.test(pathname);
 
   return (
-    <SidebarProvider>
+    <SidebarProvider defaultOpen={abierto}>
+      <a href="#contenido" className="sr-only z-50 rounded-md bg-cacao px-4 py-2 font-medium text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
+        Saltar al contenido
+      </a>
       <CustomSidebar />
-      <SidebarInset className="min-w-0 bg-background">
-        <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b border-border bg-background/90 px-4 backdrop-blur-sm md:px-8">
-          <SidebarTrigger className="-ml-1" aria-label="Mostrar u ocultar menú" />
-          <p className="text-sm text-muted-foreground first-letter:uppercase">{hoy}</p>
-        </header>
-        <div className={cn('mx-auto w-full min-w-0 flex-1 px-4 py-6 md:px-8 md:py-8', !anchoCompleto && 'max-w-[1280px]')}>
+      <SidebarInset id="contenido" tabIndex={-1} className="min-w-0 outline-none">
+        <div className={cn(
+          'mx-auto w-full min-w-0 flex-1 px-4 pt-5 md:px-8 md:pt-8',
+          !anchoCompleto && 'max-w-[1240px]',
+          !esFormulario && 'pb-24 md:pb-10'
+        )}>
           <Outlet />
         </div>
       </SidebarInset>
+      {!esFormulario && <BarraPestanas />}
     </SidebarProvider>
   )
 }

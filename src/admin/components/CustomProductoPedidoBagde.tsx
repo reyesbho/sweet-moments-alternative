@@ -1,7 +1,9 @@
+import { Trash2 } from "lucide-react"
+import { Cantidad } from "@/components/custom/Cantidad"
+import { FotoProducto } from "@/components/custom/FotoProducto"
 import { Button } from "@/components/ui/button"
 import type { ProductoPedido } from "@/interfaces/pedidos-response"
 import { formatCurrency } from "@/lib/format-currency"
-import { Minus, Package, Plus, Trash2 } from "lucide-react"
 
 interface Props {
     productoPedido: ProductoPedido,
@@ -17,60 +19,41 @@ export const CustomProductoPedidoBagde = ({ productoPedido, onRemove = () => { }
     const nombreTamano = size.size === 'Por defecto' ? null : size.size;
 
     return (
-        <div className="flex gap-3 px-5 py-3">
-            <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted">
-                {producto?.imagen
-                    ? <img src={producto.imagen} alt="" className="size-full object-cover" />
-                    : <Package className="size-5 text-muted-foreground/60" />}
-            </div>
+        <div className="flex gap-3 px-4 py-3.5 sm:px-5">
+            <FotoProducto src={producto?.imagen} className="size-12 rounded-md" />
 
             <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{producto.name}</p>
-                <p className="text-sm text-muted-foreground">
-                    {nombreTamano && <>{nombreTamano}, </>}
-                    <span className="figure">{formatCurrency(size.price || 0)}</span> c/u
-                    {mode === 'view' && <> × <span className="figure">{cantidad}</span></>}
+                <div className="flex items-baseline justify-between gap-3">
+                    <p className="leading-snug font-semibold break-words">
+                        {mode === 'view' && <span className="figure">{cantidad} </span>}
+                        {producto.name}
+                    </p>
+                    <span className="figure shrink-0 font-semibold">{formatCurrency(subtotal)}</span>
+                </div>
+                <p className="figure text-sm text-muted-foreground">
+                    {nombreTamano && <>{nombreTamano}, </>}{formatCurrency(size.price || 0)} c/u
                 </p>
-                {caracteristicas && <p className="mt-0.5 text-sm text-muted-foreground italic">{caracteristicas}</p>}
+                {caracteristicas && <p className="mt-1.5 w-fit rounded-md bg-warn-bg px-2 py-1 text-sm text-warn">{caracteristicas}</p>}
 
                 {mode === 'edit' &&
-                    <div className="mt-2 inline-flex items-center rounded-md border border-border">
+                    <div className="mt-2 flex items-center justify-between">
+                        <Cantidad
+                            de={producto.name}
+                            value={cantidad}
+                            onMenos={() => onDecreaseQuantity(productoPedido.id)}
+                            onMas={() => onIncreaseQuantity(productoPedido.id)}
+                        />
                         <Button
                             type="button"
                             variant="ghost"
                             size="icon-sm"
-                            aria-label={`Quitar una pieza de ${producto.name}`}
-                            disabled={cantidad <= 1}
-                            onClick={() => onDecreaseQuantity(productoPedido.id)}
+                            className="text-muted-foreground hover:text-danger"
+                            aria-label={`Quitar ${producto.name} del pedido`}
+                            onClick={() => onRemove(productoPedido)}
                         >
-                            <Minus />
-                        </Button>
-                        <span className="figure w-8 text-center text-sm font-medium" aria-live="polite">{cantidad}</span>
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label={`Agregar una pieza de ${producto.name}`}
-                            onClick={() => onIncreaseQuantity(productoPedido.id)}
-                        >
-                            <Plus />
+                            <Trash2 />
                         </Button>
                     </div>}
-            </div>
-
-            <div className="flex flex-col items-end justify-between gap-2">
-                <span className="figure font-semibold">{formatCurrency(subtotal)}</span>
-                {mode === 'edit' &&
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        className="text-muted-foreground hover:text-danger"
-                        aria-label={`Quitar ${producto.name} del pedido`}
-                        onClick={() => onRemove(productoPedido)}
-                    >
-                        <Trash2 />
-                    </Button>}
             </div>
         </div>
     )

@@ -1,24 +1,30 @@
-import SizeBadge from "@/admin/components/SizeBadge"
+import { useEffect, useMemo } from "react"
+import { ImageUp, Pencil, Plus, Trash2 } from "lucide-react"
+import { Controller } from "react-hook-form"
+import { useNavigate } from "react-router"
 import { NewCategoryModal } from "@/catalogos/components/NewCategoryModal"
 import { NewSizeModal } from "@/catalogos/components/NewSizeModal"
 import { useProductoForm } from "@/catalogos/hooks/useProductoForm"
-import { ErroItem } from "@/components/custom/ErrorItem"
+import { BarraGuardar } from "@/components/custom/BarraGuardar"
+import { Campo } from "@/components/custom/Campo"
+import { FotoProducto } from "@/components/custom/FotoProducto"
+import { Opciones } from "@/components/custom/Opciones"
+import { Panel } from "@/components/custom/Panel"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
-import type { Producto } from "@/interfaces/producto"
+import { useAvisoCambios } from "@/hooks/use-aviso-cambios"
+import { Sizes, type Producto } from "@/interfaces/producto"
 import { categoriaLabel } from "@/lib/categoria"
-import { cn } from "@/lib/utils"
-import { ImageUp, Loader2, Package, Plus } from "lucide-react"
-import { Controller } from "react-hook-form"
-import { useNavigate } from "react-router"
+import { formatCurrency } from "@/lib/format-currency"
 
 interface Props {
   producto: Producto,
   isPending: boolean,
-  onSubmit: (productoLike: Partial<Producto>) => Promise<void>
+  // Devuelve true si se guardó
+  onSubmit: (productoLike: Partial<Producto>) => Promise<boolean>
 }
 
 export const ProductoForm = ({ producto, isPending, onSubmit }: Props) => {
@@ -35,162 +41,138 @@ export const ProductoForm = ({ producto, isPending, onSubmit }: Props) => {
     handleSubmitedNewCatery,
     handleSubmitNewSize,
     handleEditSize,
+    handleRemoveSize,
     handleSelectCategory,
-    form: { handleSubmit, register, formState: { errors }, control }
-  } = useProductoForm({ producto, onSubmit });
+    form: { handleSubmit, register, formState: { errors, isDirty }, control }
+  } = useProductoForm({
+    producto,
+    onSubmit: async (productoLike) => {
+      permitirSalida(true);
+      if (!await onSubmit(productoLike)) permitirSalida(false);
+    }
+  });
+  const { selectedImage } = productoFormState;
+  const { aviso, permitirSalida } = useAvisoCambios(isDirty || !!selectedImage);
 
-  const preview = productoFormState.selectedImage
-    ? URL.createObjectURL(productoFormState.selectedImage)
-    : producto?.imagen;
+  const urlLocal = useMemo(() => selectedImage && URL.createObjectURL(selectedImage), [selectedImage]);
+  useEffect(() => () => { if (urlLocal) URL.revokeObjectURL(urlLocal); }, [urlLocal]);
+  const preview = urlLocal ?? producto.imagen;
 
   return (
     <>
-      <form onSubmit={handleSubmit(handleSubmitLocal)} className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[18rem_minmax(0,1fr)]">
-        {/* Imagen y disponibilidad */}
-        <div className="space-y-5 lg:sticky lg:top-20">
-          <section className="surface p-4">
-            <h2 className="mb-3 text-base font-semibold">Foto</h2>
-            <div className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg border border-dashed border-input bg-muted/60">
-              {preview
-                ? <img src={preview} alt="Vista previa del producto" className="size-full object-cover" />
-                : <Package className="size-12 text-muted-foreground/40" />}
-            </div>
-            <label
-              htmlFor="image-upload"
-              className="mt-3 flex cursor-pointer items-center justify-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-sm font-medium transition-colors hover:bg-accent focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-caramelo"
-            >
-              <ImageUp className="size-4" />
-              {preview ? 'Cambiar foto' : 'Subir foto'}
-              <input
-                id="image-upload"
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                onChange={handleFileChange}
-                className="sr-only"
-              />
-            </label>
-            <p className="mt-2 text-center text-xs text-muted-foreground">PNG, JPG o WEBP de hasta 2 MB.</p>
-          </section>
+      <form onSubmit={handleSubmit(handleSubmitLocal)} noValidate>
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
+          <div className="space-y-5">
+            <Panel titulo="Datos del producto">
+              <div className="space-y-4">
+                <Campo id="name" label="Nombre" error={errors.name?.message}>
+                  <Input
+                    {...register('name', {
+                      required: 'Escribe el nombre del producto.',
+                      minLength: { value: 3, message: 'Usa al menos 3 letras.' },
+                      maxLength: { value: 200, message: 'Usa 200 caracteres o menos.' }
+                    })}
+                    placeholder="Pastel de tres leches"
+                    autoComplete="off"
+                  />
+                </Campo>
+                <Campo id="description" label="Descripción" opcional error={errors.descripcion?.message}>
+                  <Textarea
+                    {...register('descripcion', { maxLength: { value: 200, message: 'Usa 200 caracteres o menos.' } })}
+                    placeholder="Sabor, relleno, para cuántas personas…"
+                    rows={3}
+                  />
+                </Campo>
 
-          <section className="surface flex items-start justify-between gap-4 p-4">
-            <div>
-              <Label htmlFor="available" className="text-base font-semibold">Disponible</Label>
-              <p className="mt-0.5 text-sm text-muted-foreground">Si lo apagas, no aparece al armar un pedido.</p>
-            </div>
-            <Controller
-              name="estatus"
-              control={control}
-              render={({ field }) => (
-                <Switch
-                  id="available"
-                  checked={field.value}
-                  onCheckedChange={field.onChange}
-                  className="mt-1"
-                />
-              )}
-            />
-          </section>
-        </div>
+                <div className="space-y-2">
+                  <p className="text-sm font-medium">Categoría</p>
+                  <div className="flex flex-wrap gap-2">
+                    <Opciones
+                      etiqueta="Categoría"
+                      name="categoria-producto"
+                      value={categoryWatch}
+                      invalido={!!errors.category}
+                      onChange={(descripcion) => handleSelectCategory({ id: descripcion, descripcion })}
+                      opciones={categories?.map(cat => ({ value: cat.descripcion, label: categoriaLabel(cat.descripcion) })) ?? []}
+                    />
+                    <Button type="button" variant="ghost" size="sm" className="rounded-full text-caramelo" onClick={() => dispatch({ type: 'OPEN_CATEGORY_MODAL' })}>
+                      <Plus />
+                      Nueva categoría
+                    </Button>
+                  </div>
+                  {errors.category && <p role="alert" className="text-sm text-danger">{errors.category.message}</p>}
+                </div>
+              </div>
+            </Panel>
 
-        {/* Datos del producto */}
-        <div className="space-y-5">
-          <section className="surface space-y-4 p-5">
-            <h2 className="text-base font-semibold">Datos del producto</h2>
-            <div className="space-y-1.5">
-              <Label htmlFor="name">Nombre</Label>
-              <Input
-                id="name"
-                {...register('name', { required: { value: true, message: 'Escribe el nombre del producto.' }, maxLength: { value: 200, message: 'Usa 200 caracteres o menos.' } })}
-                aria-invalid={!!errors.name}
-                placeholder="Ej. Pastel de tres leches"
-              />
-              <ErroItem error={errors.name} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="description">Descripción <span className="font-normal text-muted-foreground">(opcional)</span></Label>
-              <Textarea
-                id="description"
-                {...register('descripcion', { maxLength: { value: 200, message: 'Usa 200 caracteres o menos.' } })}
-                placeholder="Sabor, relleno, para cuántas personas…"
-                rows={3}
-              />
-              <ErroItem error={errors.descripcion} />
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label id="categoria-label">Categoría</Label>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon-sm"
-                  aria-label="Nueva categoría"
-                  title="Nueva categoría"
-                  onClick={() => dispatch({ type: 'OPEN_CATEGORY_MODAL' })}
-                >
+            <Panel
+              alRas
+              titulo="Tamaños y precios"
+              detalle={errors.sizes && sizesWatch.length === 0 && <p role="alert" className="text-danger">{errors.sizes.message}</p>}
+              accion={
+                <Button type="button" variant="outline" size="sm" disabled={sizesWatch.length >= Sizes.length} onClick={() => dispatch({ type: "OPEN_SIZE_MODAL" })}>
                   <Plus />
+                  Agregar tamaño
                 </Button>
-              </div>
-              <div role="radiogroup" aria-labelledby="categoria-label" className="flex flex-wrap gap-1.5">
-                {categories?.map(cat => {
-                  const isSelected = categoryWatch === cat.descripcion;
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={isSelected}
-                      onClick={() => handleSelectCategory(cat)}
-                      className={cn(
-                        'rounded-full border px-3 py-1 text-sm transition-colors',
-                        isSelected ? 'border-cacao bg-cacao text-white' : 'border-border bg-card text-muted-foreground hover:border-caramelo/50 hover:text-foreground'
-                      )}
-                    >
-                      {categoriaLabel(cat.descripcion)}
-                    </button>
-                  )
-                })}
-              </div>
-              <ErroItem error={errors.category} />
-            </div>
-          </section>
+              }
+            >
+              {sizesWatch.length > 0 ? (
+                <ul className="divide-y divide-border">
+                  {sizesWatch.map(size => {
+                    const nombre = size.size === 'Por defecto' ? 'Tamaño único' : size.size;
+                    return (
+                      <li key={size.size} className="flex items-center gap-1 py-2 pr-2 pl-4 sm:pl-5">
+                        <span className="flex-1 font-medium">{nombre}</span>
+                        <span className="figure mr-2 font-semibold">{formatCurrency(size.price ?? 0)}</span>
+                        <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={`Cambiar precio de ${nombre}`} onClick={() => handleEditSize(size)}><Pencil /></Button>
+                        <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-danger" aria-label={`Quitar ${nombre}`} onClick={() => handleRemoveSize(size)}><Trash2 /></Button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className="px-4 py-6 text-sm text-muted-foreground sm:px-5">Si el producto se vende en una sola presentación, agrega «Por defecto» con su precio.</p>
+              )}
+            </Panel>
+          </div>
 
-          <section className="surface p-5">
-            <div className="flex items-start justify-between gap-4">
+          <div className="space-y-5">
+            <Panel titulo="Foto">
+              <div className="flex items-center gap-4 lg:block">
+                <FotoProducto src={preview} className="size-24 rounded-lg lg:aspect-square lg:size-auto lg:w-full" />
+                <div className="min-w-0 flex-1 lg:mt-3">
+                  <label
+                    htmlFor="image-upload"
+                    className="flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-md border border-border bg-card px-3 text-sm font-medium transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-caramelo hover:bg-accent pointer-coarse:min-h-11"
+                  >
+                    <ImageUp className="size-4" />
+                    {preview ? 'Cambiar foto' : 'Subir foto'}
+                    <input id="image-upload" type="file" accept="image/png,image/jpeg,image/webp" onChange={handleFileChange} className="sr-only" />
+                  </label>
+                  <p className="mt-2 text-sm text-muted-foreground">PNG, JPG o WEBP de hasta 4 MB.</p>
+                </div>
+              </div>
+            </Panel>
+
+            <section className="surface flex items-start justify-between gap-4 p-4 sm:px-5">
               <div>
-                <h2 className="text-base font-semibold">Tamaños y precios</h2>
-                <p className="text-sm text-muted-foreground">Toca un tamaño para cambiar su precio.</p>
+                <Label htmlFor="available" className="text-base font-semibold">Disponible</Label>
+                <p id="available-ayuda" className="mt-1 text-sm text-muted-foreground">Si lo apagas, no aparece al armar un pedido.</p>
               </div>
-              <Button type="button" variant="outline" size="sm" onClick={() => dispatch({ type: "OPEN_SIZE_MODAL" })}>
-                <Plus />
-                Agregar tamaño
-              </Button>
-            </div>
-            {sizesWatch.length > 0 ? (
-              <div className="mt-4 flex flex-wrap gap-2">
-                {sizesWatch.map(size => (
-                  <SizeBadge key={size.size} size={size} onSelected={handleEditSize} />
-                ))}
-              </div>
-            ) : (
-              <p className="mt-4 rounded-lg border border-dashed border-input px-4 py-5 text-center text-sm text-muted-foreground">
-                Agrega al menos un tamaño con su precio.
-              </p>
-            )}
-          </section>
-
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button type="button" variant="outline" size="lg" className="bg-card" onClick={() => navigate('/catalogos/productos')}>
-              Cancelar
-            </Button>
-            <Button disabled={isPending} type="submit" size="lg">
-              {isPending && <Loader2 className="animate-spin" />}
-              {isPending ? 'Guardando…' : 'Guardar producto'}
-            </Button>
+              <Controller
+                name="estatus"
+                control={control}
+                render={({ field }) => <Switch id="available" aria-describedby="available-ayuda" checked={field.value} onCheckedChange={field.onChange} />}
+              />
+            </section>
           </div>
         </div>
+
+        <BarraGuardar guardar="Guardar producto" guardando={isPending} onCancelar={() => navigate('/catalogos/productos')} />
       </form>
+      {/* La clave limpia el modal cuando la categoría ya se agregó */}
       <NewCategoryModal
+        key={`categorias-${categories?.length}`}
         open={productoFormState.showNewCategoryModal}
         onOpenChange={() => dispatch({ type: 'CLOSE_CATEGORY_MODAL' })}
         existingCategories={categories || []}
@@ -204,6 +186,7 @@ export const ProductoForm = ({ producto, isPending, onSubmit }: Props) => {
         onSizeAdded={handleSubmitNewSize}
         editingSize={productoFormState.editingSize}
       />
+      {aviso}
     </>
   )
 }

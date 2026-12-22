@@ -35,6 +35,8 @@ export const useUsuarios = () => {
         usuarios: query.data ?? [],
         isLoading: query.isLoading,
         isError: query.isError,
+        isFetching: query.isFetching,
+        refetch: query.refetch,
         crear,
         actualizar,
     };

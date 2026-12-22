@@ -1,66 +1,53 @@
-import { Input } from "@/components/ui/input";
-import { Search } from "lucide-react";
 import { useState } from "react";
-import { CustomProductCard } from "./CustomProductCard";
-import { useProductos } from "../hook/useProductos";
+import { Link } from "react-router";
+import { EstadoError, EstadoVacio } from "@/components/custom/Aviso";
+import { Buscador } from "@/components/custom/Buscador";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { Producto } from "@/interfaces/producto";
-import { useCategories } from "../hook/useCategories";
-import { cn } from "@/lib/utils";
-import { categoriaLabel } from "@/lib/categoria";
+import { useProductos } from "../hook/useProductos";
+import { CustomProductCard } from "./CustomProductCard";
+import { FiltroCategorias } from "./FiltroCategorias";
 
 interface Props {
     handleSelecProduct: (produc: Producto) => void
 }
 
 export const CustomProductSelector = ({ handleSelecProduct }: Props) => {
-    const [selectedCategory, setSelectedCategory] = useState<string | undefined>();
-    const [searchTerm, setSearchTerm] = useState<string | undefined>();
-    const { data: categories } = useCategories();
-    const { data: productos, isLoading } = useProductos({ category: selectedCategory, name: searchTerm });
+    const [categoria, setCategoria] = useState<string | undefined>();
+    const [busqueda, setBusqueda] = useState('');
+    const { data: productos, isLoading, isError, isFetching, refetch } = useProductos({ category: categoria, name: busqueda, soloDisponibles: true });
+    const filtrando = !!categoria || !!busqueda;
 
-    const chip = (activo: boolean) => cn(
-        'rounded-full border px-3 py-1 text-sm transition-colors',
-        activo ? 'border-cacao bg-cacao text-white' : 'border-border bg-card text-muted-foreground hover:border-caramelo/50 hover:text-foreground'
-    );
+    if (isError) return <EstadoError que="el catálogo" onReintentar={refetch} reintentando={isFetching} className="-my-6" />;
 
     return (
         <div className="space-y-3">
-            <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                    type="search"
-                    aria-label="Buscar productos"
-                    placeholder="Buscar producto"
-                    onChange={(e) => setSearchTerm(e.target.value || undefined)}
-                    className="pl-9"
-                />
-            </div>
+            <Buscador etiqueta="Buscar producto" value={busqueda} onChange={setBusqueda} />
+            <FiltroCategorias name="categoria-selector" value={categoria} onChange={setCategoria} />
 
-            <div role="group" aria-label="Filtrar por categoría" className="flex flex-wrap gap-1.5">
-                <button type="button" aria-pressed={!selectedCategory} className={chip(!selectedCategory)} onClick={() => setSelectedCategory(undefined)}>
-                    Todas
-                </button>
-                {categories?.map((category) => (
-                    <button
-                        key={category.descripcion}
-                        type="button"
-                        aria-pressed={selectedCategory === category.descripcion}
-                        className={chip(selectedCategory === category.descripcion)}
-                        onClick={() => setSelectedCategory(category.descripcion)}
-                    >
-                        {categoriaLabel(category.descripcion)}
-                    </button>
-                ))}
-            </div>
-
-            {!isLoading && productos?.length === 0 ? (
-                <p className="py-6 text-center text-sm text-muted-foreground">Ningún producto coincide con la búsqueda.</p>
-            ) : (
-                <div className="grid max-h-[26rem] grid-cols-2 gap-3 overflow-y-auto pr-1 sm:grid-cols-3">
-                    {productos?.map((product) => (
-                        <CustomProductCard onSelect={handleSelecProduct} key={product.id} producto={product} />
-                    ))}
+            {isLoading ? (
+                <div className="grid gap-3 sm:grid-cols-3">
+                    {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-18 sm:h-44" />)}
                 </div>
+            ) : productos?.length === 0 ? (
+                filtrando ? (
+                    <EstadoVacio
+                        titulo="Ningún producto coincide"
+                        accion={<Button type="button" variant="outline" size="sm" onClick={() => { setBusqueda(''); setCategoria(undefined); }}>Quitar filtros</Button>}
+                        className="py-8"
+                    />
+                ) : (
+                    <EstadoVacio titulo="No hay productos disponibles" accion={<Button asChild variant="outline"><Link to="/catalogos/productos">Ir al catálogo</Link></Button>} className="py-8">
+                        Agrega un producto o márcalo como disponible para poder venderlo.
+                    </EstadoVacio>
+                )
+            ) : (
+                <ul className="grid gap-2 sm:grid-cols-3 sm:gap-3">
+                    {productos?.map((product) => (
+                        <li key={product.id}><CustomProductCard onSelect={handleSelecProduct} producto={product} /></li>
+                    ))}
+                </ul>
             )}
         </div>
     )

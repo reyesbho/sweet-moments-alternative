@@ -1,86 +1,87 @@
+import { useState } from "react";
 import { format, isToday } from "date-fns";
 import { es } from "date-fns/locale";
+import { CakeSlice } from "lucide-react";
 import { Link } from "react-router";
-import { cn } from "@/lib/utils";
-import { formatDateFromTimestamp, getHourFromDate } from "@/lib/format-date";
-import { useSemanaEntregas } from "../hook/useSemanaEntregas";
+import { EstadoError, EstadoVacio } from "@/components/custom/Aviso";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatCurrency } from "@/lib/format-currency";
+import { contarEntregas, porCobrar } from "@/lib/pedido";
+import { cn } from "@/lib/utils";
+import { useSemanaEntregas, type DiaEntregas } from "../hook/useSemanaEntregas";
+import { RenglonPedido } from "./RenglonPedido";
 
-// Tira de 7 días con las entregas programadas: lo primero que se ve al entrar
+const MAX_PUNTOS = 9;
+
+// La charola del día: un punto por entrega, verde cuando ya salió
+const Charola = ({ pedidos }: { pedidos: DiaEntregas['pedidos'] }) => (
+    <span aria-hidden className="flex h-6 max-w-7 flex-wrap content-start justify-center gap-1 sm:h-2 sm:max-w-none sm:justify-start">
+        {pedidos.slice(0, MAX_PUNTOS).map(p => (
+            <span key={p.id} className={cn('size-1.5 rounded-full sm:size-2', p.estatus === 'DONE' ? 'bg-pistache' : 'bg-caramelo-claro')} />
+        ))}
+    </span>
+);
+
+// Los próximos 7 días: arriba la carga de cada día, abajo las entregas del día elegido
 export const SemanaEntregas = () => {
-    const { dias, isLoading, isError } = useSemanaEntregas();
-    const total = dias.reduce((acc, d) => acc + d.pedidos.length, 0);
+    const { dias, isLoading, isError, isFetching, refetch } = useSemanaEntregas();
+    const [elegido, setElegido] = useState(0);
+    const dia = dias[elegido];
+    const falta = dia.pedidos.reduce((acc, p) => acc + porCobrar(p), 0);
+
+    if (isError) return <div className="surface"><EstadoError que="la semana" onReintentar={refetch} reintentando={isFetching} /></div>;
 
     return (
-        <section aria-labelledby="semana-titulo" className="surface overflow-hidden">
-            <div className="flex items-baseline justify-between gap-4 border-b border-border px-5 py-4">
-                <h2 id="semana-titulo" className="text-lg font-semibold">Entregas de la semana</h2>
-                {!isLoading && !isError && (
-                    <p className="text-sm text-muted-foreground">
-                        {total === 0 ? 'Nada programado' : `${total} ${total === 1 ? 'entrega' : 'entregas'}`}
-                    </p>
-                )}
+        <section aria-label="Entregas de los próximos 7 días" className="surface overflow-clip">
+            <div role="group" aria-label="Elegir día" className="grid grid-cols-7 border-b border-border">
+                {dias.map(({ fecha, pedidos }, i) => {
+                    const activo = i === elegido;
+                    return (
+                        <button
+                            key={fecha.toISOString()}
+                            type="button"
+                            aria-pressed={activo}
+                            aria-label={`${format(fecha, "EEEE d 'de' MMMM", { locale: es })}, ${contarEntregas(pedidos.length)}`}
+                            onClick={() => setElegido(i)}
+                            className={cn(
+                                'relative flex cursor-pointer flex-col items-center gap-1 px-1 pt-3 pb-3 transition-colors -outline-offset-2 sm:items-start sm:px-4 sm:pb-4',
+                                activo ? 'bg-card after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-cacao' : 'text-muted-foreground hover:bg-muted'
+                            )}
+                        >
+                            <span className="text-xs first-letter:uppercase sm:text-sm">{isToday(fecha) ? 'Hoy' : format(fecha, 'EEE', { locale: es })}</span>
+                            <span className="figure-lg text-xl leading-none sm:text-2xl">{format(fecha, 'd')}</span>
+                            {isLoading ? <Skeleton className="h-2 w-8" /> : <Charola pedidos={pedidos} />}
+                        </button>
+                    );
+                })}
             </div>
 
-            {isError ? (
-                <p className="px-5 py-8 text-sm text-muted-foreground">
-                    No se pudieron cargar las entregas. Recarga la página para intentarlo de nuevo.
-                </p>
-            ) : (
-                <ol className="grid snap-x snap-mandatory auto-cols-[minmax(9.5rem,1fr)] grid-flow-col overflow-x-auto lg:auto-cols-auto lg:grid-flow-row lg:grid-cols-7 lg:overflow-visible">
-                    {dias.map(({ fecha, pedidos }) => {
-                        const hoy = isToday(fecha);
-                        return (
-                            <li
-                                key={fecha.toISOString()}
-                                className={cn('flex snap-start flex-col border-r border-border last:border-r-0', total > 0 || isLoading ? 'min-h-56' : 'min-h-32')}
-                            >
-                                <div className={cn('px-4 pt-3 pb-3', hoy ? 'bg-cacao text-white' : 'text-foreground')}>
-                                    <p className={cn('text-sm first-letter:uppercase', hoy ? 'text-white/75' : 'text-muted-foreground')}>
-                                        {hoy ? 'Hoy' : format(fecha, 'EEEE', { locale: es })}
-                                    </p>
-                                    <p className="figure text-[2rem] leading-none font-semibold">{format(fecha, 'd')}</p>
-                                </div>
-
-                                <div className="flex flex-1 flex-col gap-1.5 p-2">
-                                    {isLoading ? (
-                                        <>
-                                            <Skeleton className="h-12 w-full" />
-                                            <Skeleton className="h-12 w-3/4" />
-                                        </>
-                                    ) : pedidos.length === 0 ? (
-                                        <p className="px-2 py-1 text-sm text-muted-foreground/70">Sin entregas</p>
-                                    ) : (
-                                        pedidos.map(pedido => (
-                                            <Link
-                                                key={pedido.id}
-                                                to={`/pedidos/detail/${pedido.id}`}
-                                                className={cn(
-                                                    'block rounded-lg border px-2.5 py-2 transition-colors hover:border-caramelo/50 hover:bg-accent',
-                                                    pedido.estatus === 'DONE' ? 'border-transparent bg-muted/60' : 'border-border bg-card'
-                                                )}
-                                            >
-                                                <span className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                                                    <span className="figure">{getHourFromDate(formatDateFromTimestamp(pedido.fechaEntrega))}</span>
-                                                    {pedido.estatus === 'DONE'
-                                                        ? <span className="text-ok">Entregado</span>
-                                                        : pedido.estatusPago === 'PENDIENTE' && <span className="text-danger">Sin pagar</span>}
-                                                </span>
-                                                <span className={cn(
-                                                    'mt-0.5 line-clamp-2 text-sm leading-snug font-medium break-words',
-                                                    pedido.estatus === 'DONE' && 'text-muted-foreground'
-                                                )}>
-                                                    {pedido.cliente}
-                                                </span>
-                                            </Link>
-                                        ))
-                                    )}
-                                </div>
-                            </li>
-                        );
-                    })}
-                </ol>
-            )}
+            <div aria-live="polite">
+                <div className="flex items-baseline justify-between gap-4 px-4 pt-4 pb-2 sm:px-5">
+                    <h2 className="text-base font-semibold first-letter:uppercase">{isToday(dia.fecha) ? 'Hoy' : format(dia.fecha, "EEEE d 'de' MMMM", { locale: es })}</h2>
+                    {!isLoading && dia.pedidos.length > 0 && (
+                        <p className="figure text-sm text-muted-foreground">
+                            {contarEntregas(dia.pedidos.length)}{falta > 0 && <>, faltan <span className="font-medium text-danger">{formatCurrency(falta)}</span></>}
+                        </p>
+                    )}
+                </div>
+                {isLoading ? (
+                    <div className="space-y-3 px-5 pt-2 pb-5">
+                        {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-12 w-full" />)}
+                    </div>
+                ) : dia.pedidos.length === 0 ? (
+                    <EstadoVacio
+                        icono={CakeSlice}
+                        titulo="Sin entregas este día"
+                        accion={<Button asChild variant="outline"><Link to="/pedidos/new">Registrar un pedido</Link></Button>}
+                    />
+                ) : (
+                    <ul className="divide-y divide-border">
+                        {dia.pedidos.map(pedido => <li key={pedido.id}><RenglonPedido pedido={pedido} /></li>)}
+                    </ul>
+                )}
+            </div>
         </section>
     );
 }
