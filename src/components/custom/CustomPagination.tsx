@@ -14,11 +14,13 @@ export const CustomPagination = ({ fetchNextPage, hasNextPage, isFetchingNextPag
 
     return (
         <div className="mt-4 flex flex-col items-center gap-3 sm:flex-row sm:justify-between">
-            <p className="text-sm text-muted-foreground">
-                Mostrando <span className="figure text-foreground">{totalLoaded}</span> de <span className="figure text-foreground">{totalItems}</span> pedidos
+            <p role="status" className="figure text-sm text-muted-foreground">
+                {hasNextPage
+                    ? `Mostrando ${totalLoaded} de ${totalItems} pedidos`
+                    : `${totalItems} ${totalItems === 1 ? 'pedido' : 'pedidos'}`}
             </p>
             {hasNextPage && (
-                <Button variant="outline" onClick={fetchNextPage} disabled={isFetchingNextPage} className="bg-card">
+                <Button variant="outline" onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>
                     {isFetchingNextPage && <Loader2 className="animate-spin" />}
                     Cargar más pedidos
                 </Button>

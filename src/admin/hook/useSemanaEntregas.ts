@@ -37,5 +37,5 @@ export const useSemanaEntregas = () => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [query.data, fechaInicio]);
 
-    return { dias, isLoading: query.isLoading, isError: query.isError };
+    return { dias, isLoading: query.isLoading, isError: query.isError, isFetching: query.isFetching, refetch: query.refetch };
 }

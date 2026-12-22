@@ -52,9 +52,10 @@ export const ComandaTicket = ({ pedido, ahora, onMover, flotante = false, arrast
             ref={ref}
             aria-label={`Comanda de ${pedido.cliente}, ${getHourFromDate(entrega)}`}
             className={cn(
-                '@container flex cursor-grab flex-col overflow-hidden rounded-xl border bg-card select-none',
+                // w-full es obligatorio: un @container sin ancho propio se encoge a 0 dentro de la columna
+                '@container flex w-full cursor-grab flex-col overflow-hidden rounded-xl border bg-card select-none',
                 atrasado ? 'border-danger-border' : 'border-border',
-                flotante && 'cursor-grabbing shadow-xl ring-2 ring-caramelo/50',
+                flotante && 'cursor-grabbing shadow-xl ring-2 ring-caramelo',
                 arrastrando && 'opacity-40',
                 className
             )}
@@ -64,7 +65,7 @@ export const ComandaTicket = ({ pedido, ahora, onMover, flotante = false, arrast
 
             <header className="px-4 pt-3">
                 <div className="flex items-baseline justify-between gap-3">
-                    <p className="figure text-[1.75rem] leading-none font-semibold">{getHourFromDate(entrega)}</p>
+                    <p className="figure-lg text-[1.75rem] leading-none">{getHourFromDate(entrega)}</p>
                     {!listo && (
                         <p className={cn(
                             'text-right text-sm font-medium',
@@ -99,7 +100,7 @@ export const ComandaTicket = ({ pedido, ahora, onMover, flotante = false, arrast
                             <p className="leading-tight font-medium break-words">{item.producto.name}</p>
                             {item.size.size !== 'Por defecto' && <p className="text-sm text-muted-foreground">{item.size.size}</p>}
                             {item.caracteristicas && (
-                                <p className="mt-1 rounded-md bg-warn-bg px-2 py-1 text-sm text-warn">{item.caracteristicas}</p>
+                                <p className="mt-1 w-fit rounded-md bg-warn-bg px-2 py-1 text-sm text-warn">{item.caracteristicas}</p>
                             )}
                         </div>
                     </li>
@@ -115,14 +116,14 @@ export const ComandaTicket = ({ pedido, ahora, onMover, flotante = false, arrast
 
             {/* Alternativa al arrastre: un toque mueve la comanda a la columna vecina */}
             {onMover && (
-                <footer className="flex gap-1.5 border-t border-border bg-muted/40 p-2">
+                <footer className="flex gap-1.5 border-t border-border p-2">
                     {anterior && (
                         <button
                             type="button"
                             onClick={() => onMover(anterior)}
                             aria-label={`Regresar a ${etapaPedido[anterior].label}`}
                             title={`Regresar a ${etapaPedido[anterior].label}`}
-                            className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-caramelo hover:text-foreground"
+                            className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-input hover:text-foreground cursor-pointer"
                         >
                             <ChevronLeft className="size-5" />
                         </button>
@@ -133,7 +134,7 @@ export const ComandaTicket = ({ pedido, ahora, onMover, flotante = false, arrast
                             onClick={() => onMover(siguiente)}
                             aria-label={`Mover a ${etapaPedido[siguiente].label}`}
                             className={cn(
-                                'flex h-11 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border px-1.5 text-sm font-semibold transition-opacity hover:opacity-90',
+                                'flex h-11 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg border px-1.5 text-sm font-semibold transition-opacity hover:opacity-90',
                                 etapaColor[siguiente].activo
                             )}
                         >

@@ -1,34 +1,35 @@
-import CustomJumbotron from "@/admin/components/CustomJumbotron"
-import { PedidosTable } from "@/admin/components/PedidosTable";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
+import { Encabezado } from "@/components/custom/Encabezado";
+import { PedidosSinCerrar } from "@/admin/components/PedidosSinCerrar";
 import { ResumenMes } from "@/admin/components/ResumenMes";
 import { SemanaEntregas } from "@/admin/components/SemanaEntregas";
-import { usePedidos } from "@/admin/hook/usePedidos";
-import { Link } from "react-router"
+import { useAccionesPedido } from "@/admin/hook/useAccionesPedido";
+import { useSemanaEntregas } from "@/admin/hook/useSemanaEntregas";
+import { useSinCerrar } from "@/admin/hook/useSinCerrar";
 
 const HomePage = () => {
-  const { pedidos, isLoading } = usePedidos();
+  const { dias, isLoading, isError } = useSemanaEntregas();
+  const sinCerrar = useSinCerrar();
+  const { entregar, isPending } = useAccionesPedido();
+
+  const hoy = dias[0];
+  const pendientes = hoy.pedidos.filter(p => p.estatus !== 'DONE').length;
+  const detalle = isLoading || isError ? 'Entregas de la semana'
+    : hoy.pedidos.length === 0 ? 'Hoy no hay entregas.'
+      : pendientes === 0 ? 'Ya salieron todas las entregas de hoy.'
+        : `${pendientes === 1 ? 'Falta 1 entrega' : `Faltan ${pendientes} entregas`} por salir hoy.`;
 
   return (
     <>
-      <CustomJumbotron
-        title="Inicio"
-        subtitle="Lo que hay que entregar esta semana y cómo va el mes."
-        showButtonNew
-      />
+      <Encabezado titulo={format(hoy.fecha, "EEEE d 'de' MMMM", { locale: es })} pestana="Inicio" detalle={detalle} />
 
-      <div className="space-y-6">
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_21rem]">
         <SemanaEntregas />
-        <ResumenMes />
-
-        <section aria-labelledby="recientes-titulo">
-          <div className="mb-3 flex items-baseline justify-between">
-            <h2 id="recientes-titulo" className="text-lg font-semibold">Pedidos recientes</h2>
-            <Link to="/pedidos" className="text-sm font-medium text-caramelo underline-offset-4 hover:underline">
-              Ver todos los pedidos
-            </Link>
-          </div>
-          <PedidosTable pedidos={pedidos} isLoading={isLoading} />
-        </section>
+        <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2 xl:grid-cols-1">
+          <PedidosSinCerrar pedidos={sinCerrar} onEntregar={entregar} ocupado={isPending} />
+          <ResumenMes />
+        </div>
       </div>
     </>
   )

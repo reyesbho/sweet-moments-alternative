@@ -59,6 +59,8 @@ export const useComandas = (fecha: Date) => {
         comandas,
         isLoading: query.isLoading,
         isError: query.isError,
+        isFetching: query.isFetching,
+        refetch: query.refetch,
         actualizado: query.dataUpdatedAt,
         cambiarEtapa: (id: string, etapa: EtapaPedido) => mutation.mutate({ id, etapa }),
     };

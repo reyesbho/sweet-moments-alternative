@@ -1,33 +1,45 @@
-import { Link, useNavigate, useParams } from "react-router";
-import CustomJumbotron from "@/admin/components/CustomJumbotron";
-import { PedidoForm } from "./PedidoForm";
-import { usePedido } from "@/admin/hook/usePedido";
+import { useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
-import type { Pedido } from "@/interfaces/pedidos-response";
+import { usePedido } from "@/admin/hook/usePedido";
+import { EstadoError } from "@/components/custom/Aviso";
+import { Encabezado } from "@/components/custom/Encabezado";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowLeft } from "lucide-react";
+import type { Pedido } from "@/interfaces/pedidos-response";
+import { PedidoForm } from "./PedidoForm";
 
 const PedidoPage = () => {
   const navigate = useNavigate();
   const { id } = useParams();
-  const { data: pedido, mutation } = usePedido(id || '');
+  const { data: pedido, isError, isFetching, refetch, mutation } = usePedido(id || '');
   const esNuevo = id === 'new';
 
+  // Devuelve si se guardó, para que el formulario sepa si ya puede salir sin avisar
   const handleSubmit = async (pedidoLike: Partial<Pedido>) => {
-    mutation.mutate(pedidoLike, {
-      onSuccess: (data) => {
-        toast.success(esNuevo ? 'Pedido registrado' : 'Pedido guardado');
-        navigate(`/pedidos/detail/${data.id}`);
-      },
-      onError: () => {
-        toast.error('No se pudo guardar el pedido. Revisa los datos e inténtalo de nuevo.');
-      }
-    })
+    try {
+      const data = await mutation.mutateAsync(pedidoLike);
+      toast.success(esNuevo ? 'Pedido registrado' : 'Pedido guardado');
+      navigate(`/pedidos/detail/${data.id}`, { replace: true });
+      return true;
+    } catch {
+      toast.error('No se pudo guardar el pedido. Tus datos siguen aquí: revisa la conexión e inténtalo de nuevo.');
+      return false;
+    }
+  }
+
+  const volver = esNuevo ? { to: '/pedidos', label: 'Pedidos' } : { to: `/pedidos/detail/${id}`, label: 'Volver al pedido' };
+
+  if (isError) {
+    return (
+      <>
+        <Encabezado titulo="Editar pedido" volver={volver} />
+        <div className="surface"><EstadoError que="el pedido" onReintentar={refetch} reintentando={isFetching} /></div>
+      </>
+    );
   }
 
   if (!pedido) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-5" role="status" aria-label="Cargando pedido">
         <Skeleton className="h-10 w-72" />
         <Skeleton className="h-96 w-full" />
       </div>
@@ -35,23 +47,11 @@ const PedidoPage = () => {
   }
 
   return (
-    <div>
-      {!esNuevo && (
-        <Link to={`/pedidos/detail/${pedido.id}`} className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="size-4" />
-          Volver al pedido
-        </Link>
-      )}
-      <CustomJumbotron
-        title={esNuevo ? 'Nuevo pedido' : `Editar pedido de ${pedido.cliente}`}
-        subtitle={esNuevo ? 'Registra quién lo pide, cuándo se entrega y qué lleva.' : undefined}
-      />
-      <PedidoForm
-        isPending={mutation.isPending}
-        onSubmit={handleSubmit}
-        pedido={pedido}
-      />
-    </div>
+    <>
+      <Encabezado titulo={esNuevo ? 'Nuevo pedido' : `Editar pedido de ${pedido.cliente}`} volver={volver} />
+      {/* La clave reinicia el formulario al pasar de un pedido a otro o a uno nuevo */}
+      <PedidoForm key={pedido.id} isPending={mutation.isPending} onSubmit={handleSubmit} pedido={pedido} />
+    </>
   )
 }
 

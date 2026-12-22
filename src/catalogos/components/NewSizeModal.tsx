@@ -1,3 +1,4 @@
+import { Campo } from "@/components/custom/Campo";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input";
@@ -23,10 +24,10 @@ export const NewSizeModal = ({ open = true, onOpenChange, onSizeAdded, existingS
         return Sizes.filter(size => !usedSizes.has(size))
     }, [existingSizes])
 
-    const { register, handleSubmit, control, formState: { errors }, reset, setValue } = useForm<Size>({
+    const { register, handleSubmit, control, formState: { errors }, reset, resetField, setValue } = useForm<Size>({
         defaultValues: {
             size: undefined,
-            price: 0,
+            price: undefined,
         }
     })
 
@@ -43,8 +44,8 @@ export const NewSizeModal = ({ open = true, onOpenChange, onSizeAdded, existingS
             : availableSizes[0];
 
         setValue('size', defaultSize);
-        setValue('price', 0);
-    }, [availableSizes, setValue, editingSize, isEditing]);
+        resetField('price');
+    }, [availableSizes, setValue, resetField, editingSize, isEditing]);
 
 
     const handleSubmitLocal = (size: Size) => {
@@ -60,14 +61,14 @@ export const NewSizeModal = ({ open = true, onOpenChange, onSizeAdded, existingS
 
     return (
         <Dialog open={open} onOpenChange={handleClose}>
-            <DialogContent>
+            <DialogContent className="sm:max-w-md">
                 <DialogHeader>
                     <DialogTitle>{isEditing ? 'Editar precio' : 'Agregar tamaño y precio'}</DialogTitle>
                     <DialogDescription>
                         {isEditing ? `Cambia el precio del tamaño ${editingSize?.size}.` : 'Elige un tamaño y escribe su precio.'}
                     </DialogDescription>
                 </DialogHeader>
-                <form className="space-y-4" onSubmit={(handleSubmit(handleSubmitLocal))}>
+                <form noValidate className="space-y-4" onSubmit={(e) => { e.stopPropagation(); handleSubmit(handleSubmitLocal)(e); }}>
                     <div className="space-y-1.5">
                         <Label htmlFor="size-select">Tamaño</Label>
                         <Controller
@@ -95,20 +96,18 @@ export const NewSizeModal = ({ open = true, onOpenChange, onSizeAdded, existingS
                             )}
                         >
                         </Controller>
-                        {errors.size && <p className="text-sm text-destructive">{errors.size.message}</p>}
+                        {errors.size && <p className="text-sm text-danger">Elige un tamaño.</p>}
                     </div>
 
-                    <div className="space-y-1.5">
-                        <Label htmlFor="size-price">Precio (MXN)</Label>
+                    <Campo id="size-price" label="Precio (MXN)" error={errors.price && 'Escribe un precio mayor a 0.'}>
                         <Input
-                            id="size-price"
+                            inputMode="decimal"
                             placeholder="0.00"
                             step="0.01"
                             type="number"
                             {...register('price', { required: true, min: 1, valueAsNumber: true })}
                         />
-                        {errors.price && <p className="text-sm text-destructive">Escribe un precio mayor a 0.</p>}
-                    </div>
+                    </Campo>
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={handleClose}>
                             Cancelar

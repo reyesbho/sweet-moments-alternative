@@ -43,7 +43,7 @@
   --color-caramelo-claro: #C98A2E;
   --color-cereza: #B3262E;
   --color-pistache: #2F7A4B;
-  --color-azucar: #F4F2EF;
+  --color-azucar: #F7F4F0;
 
   /* Semánticos de estatus */
   --color-ok: #2F7A4B;
@@ -59,42 +59,45 @@
   --color-neutral-bg: #F1EEEA;
   --color-neutral-border: #DDD6CE;
 
-  --font-sans: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  /* Igual que la app: Bricolage solo en títulos y cifras; el texto corrido usa Hanken */
+  --font-sans: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
   --font-cursive: "Pacifico", cursive;
 }
 
 :root {
-  --radius: 0.75rem;
+  --radius: 0.625rem;
 
-  --background: #F4F2EF;
-  --foreground: #3B2416;
+  /* Lienzo blanco: las secciones se separan con líneas finas, no con fondos */
+  --background: #FFFFFF;
+  --foreground: #2B1B11;
   --card: #FFFFFF;
-  --card-foreground: #3B2416;
+  --card-foreground: #2B1B11;
   --popover: #FFFFFF;
-  --popover-foreground: #3B2416;
+  --popover-foreground: #2B1B11;
   /* El botón principal es cacao, no negro: es el café del logo */
   --primary: #3B2416;
   --primary-foreground: #FFFFFF;
-  --secondary: #F1EEEA;
+  --secondary: #F7F4F0;
   --secondary-foreground: #3B2416;
-  --muted: #F1EEEA;
-  --muted-foreground: #6E5A4C;
-  --accent: #F6EEE2;
+  --muted: #F7F4F0;
+  --muted-foreground: #6B5A4E;
+  --accent: #F5EFE7;
   --accent-foreground: #3B2416;
   --destructive: #B3262E;
-  --border: #E4DFD8;
-  --input: #DDD6CE;
+  --border: #E9E3DC;
+  /* 3:1 sobre blanco: el contorno de un campo tiene que distinguirse (WCAG 1.4.11) */
+  --input: #978A7F;
   --ring: #A0660F;
 
-  --sidebar: #3B2416;
-  --sidebar-foreground: #EFE6DC;
-  --sidebar-primary: #C98A2E;
+  --sidebar: #F9F7F4;
+  --sidebar-foreground: #5C4A3E;
+  --sidebar-primary: #3B2416;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #4E3324;
-  --sidebar-accent-foreground: #FFFFFF;
-  --sidebar-border: #57392A;
-  --sidebar-ring: #C98A2E;
+  --sidebar-accent: #EFE8DF;
+  --sidebar-accent-foreground: #2B1B11;
+  --sidebar-border: #E9E3DC;
+  --sidebar-ring: #A0660F;
 }
 
 @layer base {
@@ -138,27 +141,18 @@
 
   /* Cifras de dinero y cantidades: alineadas en columnas */
   .figure {
-    @apply font-display tabular-nums;
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Cifra protagonista: totales y día de entrega */
+  .figure-lg {
+    @apply font-display font-semibold;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
   }
 }
 
-/* Punto caramelo bajo los días del calendario que tienen entregas */
-.dia-con-entregas button {
-  position: relative;
-  font-weight: 600;
-}
-.dia-con-entregas button::after {
-  content: "";
-  position: absolute;
-  bottom: 4px;
-  left: 50%;
-  width: 4px;
-  height: 4px;
-  border-radius: 9999px;
-  background: var(--color-caramelo);
-  transform: translateX(-50%);
-}
-.dia-con-entregas button[data-selected-single="true"]::after {
-  background: #FFFFFF;
+/* Pantalla completa de cocina: solo queda el tablero */
+:root:fullscreen :is([data-slot="sidebar"], .barra-pestanas) {
+  display: none !important;
 }

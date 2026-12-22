@@ -1,11 +1,14 @@
 import { useQuery } from "@tanstack/react-query"
 import { getProductosAction } from "../actions/get-productos"
+import { normalizar } from "@/lib/texto"
 
 interface Options {
   category?: string,
-  name?: string
+  name?: string,
+  // Solo los que se pueden vender: los apagados en el catálogo se omiten
+  soloDisponibles?: boolean
 }
-export const useProductos = ({ category, name }: Options) => {
+export const useProductos = ({ category, name, soloDisponibles = false }: Options) => {
   const queryProductos = useQuery({
     queryKey: ['productos'],
     queryFn: getProductosAction,
@@ -14,6 +17,10 @@ export const useProductos = ({ category, name }: Options) => {
     select: (productos) => {
       let filtered = [...productos];
 
+      if (soloDisponibles) {
+        filtered = filtered.filter((p) => p.estatus !== false);
+      }
+
       if (category) {
         filtered = filtered.filter(
           (p) => p.category === category
@@ -21,9 +28,9 @@ export const useProductos = ({ category, name }: Options) => {
       }
 
       if (name) {
-        const search = name.toLowerCase();
+        const search = normalizar(name);
         filtered = filtered.filter(
-          (p) => p.name.toLowerCase().includes(search)
+          (p) => normalizar(p.name).includes(search)
         );
       }
 

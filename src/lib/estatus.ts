@@ -41,7 +41,7 @@ export const etapaPedido: Record<EtapaPedido, { label: string; corto: string }> 
 
 // Color de cada etapa: franja superior del ticket y botón activo
 export const etapaColor: Record<EtapaPedido, { franja: string, activo: string }> = {
-    SIN_EMPEZAR: { franja: 'bg-neutral-border', activo: 'bg-neutral text-white border-neutral' },
+    SIN_EMPEZAR: { franja: 'bg-input', activo: 'bg-neutral text-white border-neutral' },
     HORNEANDO: { franja: 'bg-caramelo-claro', activo: 'bg-caramelo text-white border-caramelo' },
     PREPARACION: { franja: 'bg-cacao', activo: 'bg-cacao text-white border-cacao' },
     LISTO: { franja: 'bg-pistache', activo: 'bg-pistache text-white border-pistache' },

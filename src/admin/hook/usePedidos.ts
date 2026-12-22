@@ -3,14 +3,23 @@ import { getAllPedidosAction } from "../actions/get-all-pedidos"
 import { useSearchParams } from "react-router"
 import { normalizeEstatus } from "@/lib/helper-estatus";
 import { formatDateFromTimestamp } from "@/lib/format-date";
+import type { EstatusPedido } from "@/interfaces/pedidos-response";
 
 
-export const usePedidos = () => {
+interface Options {
+    // Estado que se usa cuando la URL no trae uno
+    estatusInicial?: EstatusPedido,
+    pageSize?: number,
+    enabled?: boolean,
+}
+
+export const usePedidos = ({ estatusInicial, pageSize: porPagina = 15, enabled = true }: Options = {}) => {
     const [searchParams] = useSearchParams();
-    const estatus = normalizeEstatus(searchParams.get('estatus'));
+    const enUrl = searchParams.get('estatus');
+    const estatus = enUrl ? normalizeEstatus(enUrl) : estatusInicial;
     const fechaInicio  = searchParams.get('fechaInicio') ?? undefined;
     const fechaFin  = searchParams.get('fechaFin') ?? undefined;
-    const pageSize = searchParams.get('pageSize') || 15;
+    const pageSize = searchParams.get('pageSize') || porPagina;
     const cliente = searchParams.get('cliente') || undefined;
 
     const queryPedidos = useInfiniteQuery({
@@ -25,6 +34,7 @@ export const usePedidos = () => {
         }),
         initialPageParam: undefined,
         getNextPageParam:(lastPage) => lastPage.hasMore ? lastPage.nextCursor : undefined,
+        enabled,
         retry: false,
         staleTime: 1000 * 60 * 5
     })

@@ -45,21 +45,21 @@ const Columna = ({ etapa, comandas, children }: { etapa: EtapaPedido, comandas: 
             ref={setNodeRef}
             aria-label={`${etapaPedido[etapa].label}, ${comandas} ${comandas === 1 ? 'comanda' : 'comandas'}`}
             className={cn(
-                'flex min-w-0 flex-col rounded-2xl border-2 bg-muted/50 transition-colors',
-                isOver ? 'border-caramelo bg-caramelo/10' : 'border-transparent'
+                'flex min-w-0 flex-col rounded-xl border-2 bg-muted transition-colors',
+                isOver ? 'border-caramelo bg-accent' : 'border-transparent'
             )}
         >
             <header className="flex items-start gap-2 px-3 pt-3 pb-2">
                 <span aria-hidden className={cn('mt-1.5 size-2.5 shrink-0 rounded-full', etapaColor[etapa].franja)} />
                 <h2 className="min-w-0 flex-1 leading-tight font-semibold">{etapaPedido[etapa].label}</h2>
-                <span className="figure rounded-full bg-card px-2 py-0.5 text-sm font-medium text-muted-foreground">{comandas}</span>
+                <span className="figure rounded-full bg-card px-2 py-0.5 text-sm font-semibold">{comandas}</span>
             </header>
             {/* Franja: las comandas llenan el ancho (dos por fila si caben). Columna: una debajo de otra */}
             <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] items-start gap-3 px-2 pb-2 @[46rem]:flex @[46rem]:min-h-32 @[46rem]:flex-1 @[46rem]:flex-col">
                 {children}
                 {comandas === 0 && (
-                    <p className="col-span-full m-1 flex items-center justify-center rounded-xl border-2 border-dashed border-border px-4 py-3 text-center text-sm text-muted-foreground @[46rem]:flex-1 @[46rem]:py-4">
-                        Arrastra una comanda aquí
+                    <p className="col-span-full m-1 flex items-center justify-center rounded-lg border border-dashed border-input px-4 py-3 text-center text-sm text-muted-foreground @[46rem]:flex-1 @[46rem]:py-4">
+                        Nada en esta etapa
                     </p>
                 )}
             </div>

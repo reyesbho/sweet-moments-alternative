@@ -1,4 +1,5 @@
 
+import { FirebaseError } from 'firebase/app'
 import { create } from 'zustand'
 import { SinAccesoError, loginAction } from '../actions/login.action'
 import { checkAuthAction } from '../actions/check-auth.action';
@@ -6,7 +7,7 @@ import type { User } from '../interface/user.interface';
 import { logoutAction } from '../actions/logout.action';
 
 type AuthStatus = 'Authenticated' | 'not-authenticated' | 'checking';
-export type LoginResultado = 'ok' | 'credenciales' | 'sin-acceso';
+export type LoginResultado = 'ok' | 'credenciales' | 'sin-acceso' | 'intentos' | 'conexion';
 
 type Auth = {
     //properties
@@ -36,7 +37,10 @@ export const useAuthStore = create<Auth>()((set, get) => ({
             return 'ok';
         } catch (error) {
             set({ user: null, token: null, authStatus: 'not-authenticated'});
-            return error instanceof SinAccesoError ? 'sin-acceso' : 'credenciales';
+            if (error instanceof SinAccesoError) return 'sin-acceso';
+            // Solo Firebase rechaza credenciales; lo demás (sin red, API caída) no es culpa de la contraseña
+            if (!(error instanceof FirebaseError) || error.code === 'auth/network-request-failed') return 'conexion';
+            return error.code === 'auth/too-many-requests' ? 'intentos' : 'credenciales';
         }
     },
     logout: async() => {
